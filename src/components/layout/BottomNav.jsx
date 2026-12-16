@@ -13,7 +13,7 @@ export default function BottomNav() {
     <nav className="shrink-0 border-t border-border bg-background" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="mx-auto flex h-16 max-w-md">
         {TABS.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end
+          <NavLink key={to} to={to} end={to === '/'}
             className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
             {({ isActive }) => (
               <>

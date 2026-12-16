@@ -9,7 +9,7 @@ Spielstände liegen im Browser; wer sich freiwillig mit Google anmeldet, hat sie
 | Bereich | Adresse | Code |
 | --- | --- | --- |
 | Spielen (Start) | `/`, `/spiel/…` | `src/pages/Play.jsx`, `PlacementGame.jsx`, `OlderThanGame.jsx` |
-| Entdecken | `/entdecken` | `src/pages/Discover.jsx`, `src/components/timeline/` |
+| Entdecken | `/entdecken`, `/entdecken/…` je Stufe | `src/pages/Discover.jsx`, `DiscoverStage.jsx`, `src/components/timeline/` |
 | Üben | `/ueben` | `src/pages/Practice.jsx`, `PracticeRound.jsx` |
 | Profil, Einstellungen | `/profil`, `/einstellungen` | `src/pages/Profile.jsx`, `Settings.jsx` |
 

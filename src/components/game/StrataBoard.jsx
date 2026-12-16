@@ -6,12 +6,13 @@ import { AgeGutter } from '@/components/timeline/UnitRow';
 // Spielfeld aus Gesteinsschichten. columns legt je Ebene fest, ob sie beschriftet ist ('label')
 // oder erraten wird ('target'); nicht genannte Ebenen fehlen. Die Höhen folgen der Dauer und
 // füllen den Bildschirm, wenn genug Platz ist.
+// Mit explore = { read, onOpen } dient es zum Lernen: alles beschriftet, Antippen öffnet die Lernkarte.
 
 const LEVELS = ['eon', 'era', 'period'];
 const CHILDREN = { eon: 'eras', era: 'periods' };
 const LABEL_WIDTH = { eon: 'w-20', era: 'w-28' };
 
-export default function StrataBoard({ columns, solved, feedback, onPick }) {
+export default function StrataBoard({ columns, solved = {}, feedback, onPick, explore }) {
   const levels = LEVELS.filter((l) => columns[l]);
   const roots = useMemo(() => {
     const eons = buildTimeline();
@@ -19,7 +20,7 @@ export default function StrataBoard({ columns, solved, feedback, onPick }) {
     return eons.flatMap((e) => e.eras).filter((era) => era.periods.length > 0);
   }, [columns]);
 
-  const ctx = { columns, solved, feedback, onPick, firstId: youngestLeaf(roots[0], levels).id };
+  const ctx = { columns, solved, feedback, onPick, explore, firstId: youngestLeaf(roots[0], levels).id };
   return (
     <div className="flex min-h-full flex-col pb-4">
       {roots.map((u) => <Group key={u.id} unit={u} levels={levels} ctx={ctx} />)}
@@ -53,7 +54,8 @@ function Group({ unit, levels, ctx }) {
           ? children.map((c) => <Group key={c.id} unit={c} levels={rest} ctx={ctx} />)
           : ( // keine Untergliederung: Fläche läuft ohne eigenes Feld weiter
             <div className="flex min-h-[52px] flex-1">
-              <div className="flex-1 border-b border-black/10" style={{ backgroundColor: unit.color }} />
+              <div className={`flex-1 border-b border-black/10 ${ctx.explore ? 'cursor-pointer' : ''}`} style={{ backgroundColor: unit.color }}
+                onClick={ctx.explore && (() => ctx.explore.onOpen(unit))} />
               <AgeGutter startMa={unit.start_ma} />
             </div>
           )}
@@ -63,6 +65,7 @@ function Group({ unit, levels, ctx }) {
 }
 
 function Tile({ unit, ctx, className, narrow }) {
+  if (ctx.explore) return <ExploreTile unit={unit} explore={ctx.explore} className={className} narrow={narrow} />;
   const isTarget = ctx.columns[unit.level] === 'target';
   const isSolved = Boolean(ctx.solved[unit.id]);
   const state = ctx.feedback?.tiles[unit.id];
@@ -89,6 +92,17 @@ function Tile({ unit, ctx, className, narrow }) {
     <button type="button" onClick={() => ctx.onPick(unit.id)}
       aria-label={`Schicht bis vor ${unit.start_ma.toLocaleString('de-DE')} Millionen Jahren`} {...shared}>
       {content}
+    </button>
+  );
+}
+
+function ExploreTile({ unit, explore, className, narrow }) {
+  return (
+    <button type="button" data-tile={unit.id} onClick={() => explore.onOpen(unit)}
+      className={`flex items-center border-b border-black/10 font-semibold leading-tight ${narrow ? 'flex-col justify-center gap-1 px-1.5 text-center text-[11px]' : 'gap-2 px-4 text-left text-[15px]'} ${className}`}
+      style={{ backgroundColor: unit.color, color: contrastColor(unit.color) }}>
+      <span className="max-w-full hyphens-auto break-words" lang="de">{unit.name}</span>
+      {explore.read.has(`unit:${unit.id}`) && <Check className={`flex-shrink-0 opacity-70 ${narrow ? 'h-3 w-3' : 'ml-auto h-4 w-4'}`} aria-label="gelesen" />}
     </button>
   );
 }

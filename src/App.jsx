@@ -4,6 +4,7 @@ import MainLayout from '@/components/layout/MainLayout';
 import Celebrations from '@/components/Celebrations';
 import Play from './pages/Play';
 import Discover from './pages/Discover';
+import DiscoverStage from './pages/DiscoverStage';
 import Practice from './pages/Practice';
 import PracticeRound from './pages/PracticeRound';
 import PlacementGame from './pages/PlacementGame';
@@ -31,6 +32,7 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<Play />} />
             <Route path="/entdecken" element={<Discover />} />
+            <Route path="/entdecken/:stageId" element={<DiscoverStage />} />
             <Route path="/ueben" element={<Practice />} />
           </Route>
           <Route path="/ueben/runde" element={<PracticeRound />} />

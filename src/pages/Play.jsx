@@ -50,41 +50,43 @@ export default function Play() {
   );
 }
 
+// Kreis und Titel starten das Spiel; darunter geht es zum Lernen derselben Schichten (auch vor dem Freischalten).
 function Step({ game, stars, unlocked, isCurrent, isLast }) {
   const prev = previousOnPath(game.id);
   const node = !unlocked
     ? 'bg-muted text-muted-foreground'
     : stars === 3 ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground';
+  const gameUrl = `/spiel/${game.id}`;
 
-  const body = (
+  const head = (
     <>
-      <div className="flex flex-col items-center self-stretch">
-        <span className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full ${node} ${isCurrent ? 'ring-4 ring-primary/25' : ''}`}>
-          {!unlocked ? <Lock className="h-5 w-5" /> : stars === 3 ? <Star className="h-6 w-6" fill="currentColor" /> : <span className="ml-0.5 h-0 w-0 border-y-[8px] border-l-[13px] border-y-transparent border-l-current" />}
-        </span>
-        {!isLast && <span className={`my-1 w-1 flex-1 rounded-full ${stars === 3 ? 'bg-accent' : 'bg-muted'}`} />}
-      </div>
-      <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-7'}`}>
-        <div className="flex min-h-12 items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className={`text-lg font-semibold leading-tight ${unlocked ? 'text-foreground' : 'text-muted-foreground'}`}>{game.title}</p>
-            <p className="text-sm text-muted-foreground">{unlocked ? game.count : `Erst drei Sterne bei „${prev.title}“ holen`}</p>
-          </div>
-          {unlocked && <Stars count={stars} size="h-5 w-5" />}
-        </div>
-        {isCurrent && (
-          <span className="mt-3 flex h-12 items-center justify-center rounded-2xl bg-primary text-base font-semibold text-primary-foreground">
-            {stars > 0 ? 'Drei Sterne holen' : 'Los geht’s'}
-          </span>
-        )}
-      </div>
+      <span className={`z-[1] flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full ${node} ${isCurrent ? 'ring-4 ring-primary/25' : ''}`}>
+        {!unlocked ? <Lock className="h-5 w-5" /> : stars === 3 ? <Star className="h-6 w-6" fill="currentColor" /> : <span className="ml-0.5 h-0 w-0 border-y-[8px] border-l-[13px] border-y-transparent border-l-current" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-lg font-semibold leading-tight ${unlocked ? 'text-foreground' : 'text-muted-foreground'}`}>{game.title}</span>
+        <span className="block text-sm text-muted-foreground">{unlocked ? game.count : `Erst drei Sterne bei „${prev.title}“ holen`}</span>
+      </span>
+      {unlocked && <Stars count={stars} size="h-5 w-5" />}
     </>
   );
   return (
-    <li>
+    <li className={`relative ${isLast ? '' : 'pb-7'}`}>
+      {!isLast && <span className={`absolute bottom-1 left-[22px] top-[52px] w-1 rounded-full ${stars === 3 ? 'bg-accent' : 'bg-muted'}`} />}
       {unlocked
-        ? <Link to={`/spiel/${game.id}`} className="flex gap-4">{body}</Link>
-        : <div className="flex gap-4">{body}</div>}
+        ? <Link to={gameUrl} className="flex min-h-12 items-center gap-4">{head}</Link>
+        : <div className="flex min-h-12 items-center gap-4">{head}</div>}
+      <div className="ml-16 mt-3 flex gap-2">
+        {isCurrent && (
+          <Link to={gameUrl} className="flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-2xl bg-primary px-2 text-[15px] font-semibold text-primary-foreground">
+            {stars > 0 ? 'Drei Sterne holen' : 'Los geht’s'}
+          </Link>
+        )}
+        <Link to={`/entdecken/${game.id}`} aria-label={`${game.title} entdecken`}
+          className={`flex items-center justify-center rounded-2xl bg-primary/10 font-semibold text-primary ${isCurrent ? 'h-12 px-3 text-[15px]' : 'h-10 px-4 text-sm'}`}>
+          Entdecken
+        </Link>
+      </div>
     </li>
   );
 }
