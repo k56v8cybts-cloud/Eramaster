@@ -2,22 +2,27 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%8D%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" type="image/png" href="/icons/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#10141d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Eramaster" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Eramaster</title>
     <script>
-      // Sync system dark mode preference with Tailwind .dark class
+      // Erscheinungsbild vor dem ersten Anzeigen setzen: gespeicherte Wahl, sonst Systemeinstellung
       (function() {
+        var query = window.matchMedia('(prefers-color-scheme: dark)');
         function applyTheme() {
-          if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
+          var theme = 'system';
+          try { theme = localStorage.getItem('geozeit_theme') || 'system'; } catch (e) {}
+          document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && query.matches));
         }
         applyTheme();
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+        query.addEventListener('change', applyTheme);
       })();
     </script>
   </head>

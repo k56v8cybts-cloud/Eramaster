@@ -1,8 +1,19 @@
 # Äramaster
 
 Ein Lernspiel rund um die geologische Erdgeschichte und Evolution.
-Läuft komplett im Browser – **kein Server, kein Login, kein Abo nötig.**
-Alle Spielstände werden lokal im Browser gespeichert.
+Läuft im Browser und lässt sich als App auf den Homescreen legen (auch offline spielbar).
+Spielstände liegen im Browser; wer sich freiwillig mit Google anmeldet, hat sie auf allen Geräten.
+
+## Aufbau
+
+| Bereich | Adresse | Code |
+| --- | --- | --- |
+| Spielen (Start) | `/`, `/spiel/…` | `src/pages/Play.jsx`, `PlacementGame.jsx`, `OlderThanGame.jsx` |
+| Entdecken | `/entdecken` | `src/pages/Discover.jsx`, `src/components/timeline/` |
+| Üben | `/ueben` | `src/pages/Practice.jsx`, `PracticeRound.jsx` |
+| Profil, Einstellungen | `/profil`, `/einstellungen` | `src/pages/Profile.jsx`, `Settings.jsx` |
+
+Inhalte (Zeiten, Texte, Lebewesen, Meilensteine) und Spielregeln liegen in `src/lib/`.
 
 ## Lokal starten (zum Weiterentwickeln)
 

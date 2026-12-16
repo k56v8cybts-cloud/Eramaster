@@ -3,7 +3,7 @@
 
 import GEO_DATA from './geoData.js';
 import { CREATURES } from './creaturesData.js';
-import { MILESTONES, getMa } from './milestonesData.js';
+import { MILESTONES } from './milestonesData.js';
 import { BIG_FIVE_ITEMS } from './bigFiveData.js';
 
 function buildItems() {
@@ -37,12 +37,11 @@ function buildItems() {
 
   // --- Evolutionary milestones ---
   MILESTONES.forEach(m => {
-    const ma = getMa(m);
     items.push({
       id: `milestone_${m.id}`,
       name: m.name,
-      start_ma: ma,
-      end_ma: m.ma_to ?? ma,
+      start_ma: m.ma ?? m.ma_from,
+      end_ma: m.ma ?? m.ma_to,
       type: 'Ereignis',
       color: '#7c3aed',
       image: null,
@@ -104,9 +103,4 @@ export function pickPair(usedIds = new Set()) {
     return [a, candidates[0].b];
   }
   return [shuffled[0], shuffled[1]];
-}
-
-export function isOlder(item) {
-  // Higher Ma = older
-  return item.start_ma;
 }

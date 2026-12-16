@@ -1,68 +1,42 @@
 import GEO_DATA from './geoData';
 
-// Get items by level
-export function getByLevel(level) {
-  return GEO_DATA.filter(d => d.level === level);
-}
+export const LEVEL_LABEL = { eon: 'Äon', era: 'Ära', period: 'Periode' };
 
-// Get children of a parent
-export function getChildren(parentId) {
-  return GEO_DATA.filter(d => d.parent === parentId);
-}
+export const getByLevel = (level) => GEO_DATA.filter((d) => d.level === level);
+export const getChildren = (parentId) => GEO_DATA.filter((d) => d.parent === parentId);
+export const getById = (id) => GEO_DATA.find((d) => d.id === id);
 
-// Get item by id
-export function getById(id) {
-  return GEO_DATA.find(d => d.id === id);
-}
+const youngestFirst = (a, b) => a.end_ma - b.end_ma;
 
-// Calculate tile height using hybrid scaling
-// minHeight ensures even short periods are visible
-// Additional height proportional to duration
-export function calcHeight(item) {
-  const duration = item.start_ma - item.end_ma;
-  const minHeight = 44;
-  const scaleFactor = 0.06; // px per Ma
-  return Math.max(minHeight, minHeight + duration * scaleFactor);
-}
-
-// Build structured timeline for rendering
+// Verschachtelte Zeitskala, jüngste Einheit zuerst: Äon → eras → periods
 export function buildTimeline() {
-  const eons = getByLevel('eon').sort((a, b) => a.end_ma - b.end_ma);
-
-  return eons.map(eon => {
-    const eras = getChildren(eon.id).sort((a, b) => a.end_ma - b.end_ma);
-    return {
-      ...eon,
-      eras: eras.map(era => {
-        const periods = getChildren(era.id).sort((a, b) => a.end_ma - b.end_ma);
-        return {
-          ...era,
-          periods
-        };
-      })
-    };
-  });
+  return getByLevel('eon').sort(youngestFirst).map((eon) => ({
+    ...eon,
+    eras: getChildren(eon.id).sort(youngestFirst).map((era) => ({
+      ...era,
+      periods: getChildren(era.id).sort(youngestFirst),
+    })),
+  }));
 }
 
-// Get all items relevant for a game mode
-export function getGameItems(mode) {
-  switch (mode) {
-    case 'eons':
-      return getByLevel('eon');
-    case 'eras':
-      return getByLevel('era');
-    case 'periods':
-      return getByLevel('period');
-    case 'combined':
-      return [...getByLevel('era'), ...getByLevel('period')];
-    case 'expert':
-      return [...getByLevel('eon'), ...getByLevel('era'), ...getByLevel('period')];
-    default:
-      return [];
-  }
+// Feinste Einheiten (Periode, sonst Ära, sonst Äon) als flache Liste, jüngste zuerst
+export const LEAF_ROWS = buildTimeline().flatMap((eon) => (eon.eras.length === 0
+  ? [{ unit: eon, eon, era: null }]
+  : eon.eras.flatMap((era) => (era.periods.length === 0
+    ? [{ unit: era, eon, era }]
+    : era.periods.map((period) => ({ unit: period, eon, era }))))));
+
+// Feinste Einheit zu einem Alter; auf einer Grenze zählt die jüngere
+export function leafAt(ma) {
+  return LEAF_ROWS.find(({ unit }) => ma <= unit.start_ma && ma >= unit.end_ma)?.unit || null;
 }
 
-// Shuffle array
+// Lesbare Textfarbe auf einer Schichtfarbe
+export function contrastColor(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? '#1a1a2e' : '#ffffff';
+}
+
 export function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -70,21 +44,4 @@ export function shuffle(arr) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-// Determine if a tile is clickable in a given game mode
-export function isClickable(item, mode) {
-  if (mode === 'eons') return item.level === 'eon';
-  if (mode === 'eras') return item.level === 'era';
-  if (mode === 'periods') return item.level === 'period';
-  if (mode === 'combined') return item.level === 'era' || item.level === 'period';
-  if (mode === 'expert') return item.level === 'eon' || item.level === 'era' || item.level === 'period';
-  return false;
-}
-
-// Format Ma value
-export function formatMa(ma) {
-  if (ma === 0) return 'heute';
-  if (ma >= 1000) return `${(ma / 1000).toFixed(1)} Ga`;
-  return `${ma} Ma`;
 }

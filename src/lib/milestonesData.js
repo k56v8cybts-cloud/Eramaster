@@ -2,6 +2,7 @@
 // ma: single point in Ma (millions of years ago)
 // ma_from / ma_to: for range events (displayed as bars)
 // category: thematic grouping for color
+// unit: optional fixed geological unit, for dates that sit right on a boundary (the Cambrian starts at 538.8 Ma)
 
 export const MILESTONES = [
   // Origin of Life
@@ -35,10 +36,10 @@ export const MILESTONES = [
   { id: 'fortbewegung', name: 'Aktive Fortbewegung', shortName: 'Fortbewegung', ma_from: 550, ma_to: 540, category: 'nerves', fact: 'Gerichtete, aktive Bewegung entstand – Tiere konnten gezielt Nahrung suchen.' },
 
   // Cambrian
-  { id: 'augen', name: 'Komplexe Augen', shortName: 'Komplexe Augen', ma: 540, category: 'cambrian', fact: 'Facettenaugen und Linsenaugen entstanden – sehen wurde zum evolutionären Wettbewerbsvorteil.' },
-  { id: 'kambrexp', name: 'Kambrische Explosion', shortName: 'Kambrische Explosion', ma: 541, category: 'cambrian', fact: 'In kurzer Zeit entstanden fast alle bekannten Tierstämme – einer der bedeutendsten Einschnitte der Evolutionsgeschichte.' },
-  { id: 'bilaterie', name: 'Bilaterale Symmetrie', shortName: 'Bilat. Symmetrie', ma: 540, category: 'cambrian', fact: 'Körper mit Vorder- und Rückseite entstanden – Grundlage aller komplexen Tiere einschließlich des Menschen.' },
-  { id: 'exoskelette', name: 'Exoskelette', shortName: 'Exoskelette', ma: 540, category: 'cambrian', fact: 'Außenskelette aus Chitin oder Kalk boten Schutz und Ansatzpunkte für Muskeln.' },
+  { id: 'augen', name: 'Komplexe Augen', shortName: 'Komplexe Augen', ma: 540, unit: 'cambrian', category: 'cambrian', fact: 'Facettenaugen und Linsenaugen entstanden – sehen wurde zum evolutionären Wettbewerbsvorteil.' },
+  { id: 'kambrexp', name: 'Kambrische Explosion', shortName: 'Kambrische Explosion', ma: 541, unit: 'cambrian', category: 'cambrian', fact: 'In kurzer Zeit entstanden fast alle bekannten Tierstämme – einer der bedeutendsten Einschnitte der Evolutionsgeschichte.' },
+  { id: 'bilaterie', name: 'Bilaterale Symmetrie', shortName: 'Bilat. Symmetrie', ma: 540, unit: 'cambrian', category: 'cambrian', fact: 'Körper mit Vorder- und Rückseite entstanden – Grundlage aller komplexen Tiere einschließlich des Menschen.' },
+  { id: 'exoskelette', name: 'Exoskelette', shortName: 'Exoskelette', ma: 540, unit: 'cambrian', category: 'cambrian', fact: 'Außenskelette aus Chitin oder Kalk boten Schutz und Ansatzpunkte für Muskeln.' },
 
   // Vertebrates
   { id: 'wirbeltiere', name: 'Erste Wirbeltiere', shortName: 'Wirbeltiere', ma: 520, category: 'vertebrates', fact: 'Tiere mit Wirbelsäule entstanden – die Grundlage für alle Fische, Amphibien, Reptilien, Vögel und Säuger.' },
@@ -134,28 +135,4 @@ export function getMa(m) {
 
 export function isRange(m) {
   return m.ma_from !== undefined;
-}
-
-export function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-// Score based on how close the guess is (Ma)
-// Max score per milestone: 100
-export function calcScore(guessedMa, milestone) {
-  const realMa = getMa(milestone);
-  const diff = Math.abs(guessedMa - realMa);
-  const total = 4600;
-  // Tolerance bands
-  if (diff <= 10) return 100;
-  if (diff <= 50) return 80;
-  if (diff <= 100) return 60;
-  if (diff <= 200) return 40;
-  if (diff <= 500) return 20;
-  return 0;
 }

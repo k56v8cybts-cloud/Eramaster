@@ -7,41 +7,26 @@
 import GEO_DATA from './geoData';
 import { LEARN_SUMMARIES, BIG_FIVE_LEARN } from './learnData';
 import { CREATURES } from './creaturesData';
-import { MILESTONES, getMa } from './milestonesData';
+import { MILESTONES } from './milestonesData';
 import { BIG_FIVE_ITEMS } from './bigFiveData';
+import { LEAF_ROWS, LEVEL_LABEL, getById, shuffle } from './geoUtils';
+import { ago } from './format';
+import { milestoneUnitId } from './timelineItems';
+import { milestoneAnswers } from './games';
 
-export const TOPICS = [
-  { id: 'eons', label: 'Äonen', color: '#0EA5B7' },
-  { id: 'eras', label: 'Ären', color: '#2A9D8F' },
-  { id: 'periods', label: 'Perioden', color: '#4FA64E' },
-  { id: 'creatures', label: 'Lebewesen', color: '#2A9D8F' },
-  { id: 'milestones', label: 'Meilensteine', color: '#7C5CD6' },
-  { id: 'bigfive', label: 'Massenaussterben', color: '#C1443B' },
+export const TRAINING_TOPICS = [
+  { id: 'eons', label: 'Äonen' },
+  { id: 'eras', label: 'Ären' },
+  { id: 'periods', label: 'Perioden' },
+  { id: 'creatures', label: 'Lebewesen' },
+  { id: 'milestones', label: 'Meilensteine' },
+  { id: 'bigfive', label: 'Aussterben' },
 ];
 
 const LEVEL_TOPIC = { eon: 'eons', era: 'eras', period: 'periods' };
-const LEVEL_NOUN = { eon: 'Äon', era: 'Ära', period: 'Periode' };
 
 const byLevel = (level) => GEO_DATA.filter((d) => d.level === level).sort((a, b) => b.start_ma - a.start_ma);
-const byId = Object.fromEntries(GEO_DATA.map((d) => [d.id, d]));
-
-function fmtPoint(ma) {
-  if (ma >= 1000) return `${(ma / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd.`;
-  return `${Math.round(ma).toLocaleString('de-DE')} Mio.`;
-}
-function rangeLabel(u) {
-  if (u.end_ma === 0) return `vor ${fmtPoint(u.start_ma)} Jahren bis heute`;
-  return `vor ${fmtPoint(u.start_ma)} bis ${fmtPoint(u.end_ma)} Jahren`;
-}
-
-// Feinste Einheit, die es an einer Stelle gibt (Periode, sonst Ära, sonst Äon)
-const FINEST_UNITS = GEO_DATA
-  .filter((u) => !GEO_DATA.some((c) => c.parent === u.id))
-  .sort((a, b) => b.start_ma - a.start_ma);
-
-function finestUnitAt(ma) {
-  return FINEST_UNITS.find((u) => ma <= u.start_ma && ma >= u.end_ma);
-}
+const rangeLabel = (u) => ago(u.start_ma, u.end_ma);
 
 function unitCards() {
   const cards = [];
@@ -61,7 +46,7 @@ function unitCards() {
       });
       // Zugehörigkeit zur übergeordneten Einheit
       if (u.parent) {
-        const parent = byId[u.parent];
+        const parent = getById(u.parent);
         cards.push({
           id: `parent:${u.id}`,
           topic,
@@ -79,7 +64,7 @@ function unitCards() {
         cards.push({
           id: `next:${u.id}`,
           topic,
-          question: `Welche${level === 'eon' ? 's' : ''} ${LEVEL_NOUN[level]} folgte direkt auf „${u.name}"?`,
+          question: `Welche${level === 'eon' ? 's' : ''} ${LEVEL_LABEL[level]} folgte direkt auf „${u.name}"?`,
           correct: next.name,
           distractors: units.filter((x) => x.id !== next.id && x.id !== u.id).map((x) => x.name),
           explain: LEARN_SUMMARIES[next.id],
@@ -105,28 +90,27 @@ function creatureCards() {
 }
 
 function milestoneCards() {
+  const units = LEAF_ROWS.map((r) => r.unit);
   return MILESTONES.map((m) => {
-    const unit = finestUnitAt(getMa(m));
-    if (!unit) return null;
-    const idx = FINEST_UNITS.indexOf(unit);
-    // Nachbarn in der Zeit als Antwortalternativen (macht die Frage anspruchsvoller)
-    const neighbours = FINEST_UNITS
-      .map((u, i) => ({ u, dist: Math.abs(i - idx) }))
-      .filter((x) => x.dist > 0 && x.dist <= 4)
-      .map((x) => x.u.name);
+    const unit = getById(milestoneUnitId(m));
+    const idx = units.findIndex((u) => u.id === unit.id);
+    const alsoRight = milestoneAnswers(m);
     return {
       id: `ms:${m.id}`,
       topic: 'milestones',
       question: `In welche Zeit fällt: ${m.name}?`,
       correct: unit.name,
-      distractors: neighbours,
+      // Nachbarn in der Zeit als Alternativen; was der Zeitraum ebenfalls berührt, wäre auch richtig
+      distractors: units
+        .filter((u, i) => Math.abs(i - idx) <= 4 && !alsoRight.includes(u.id))
+        .map((u) => u.name),
       explain: m.fact,
     };
-  }).filter(Boolean);
+  });
 }
 
 function bigFiveCards() {
-  const when = (e) => `vor ca. ${Math.round(e.ma)} Mio. Jahren`;
+  const when = (e) => ago(e.ma);
   const cards = [];
   BIG_FIVE_ITEMS.forEach((e) => {
     cards.push({
@@ -153,15 +137,6 @@ export const ALL_CARDS = [...unitCards(), ...creatureCards(), ...milestoneCards(
 
 export function cardsForTopics(topicIds) {
   return ALL_CARDS.filter((c) => topicIds.includes(c.topic));
-}
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 // Vier Antwortmöglichkeiten: die richtige plus drei zufällige Alternativen.

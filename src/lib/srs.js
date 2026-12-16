@@ -6,18 +6,14 @@
 // Richtig → ein Fach weiter. Falsch → zurück in Fach 0.
 // Karten in niedrigen Fächern und mit vielen Fehlern werden deutlich häufiger gefragt.
 
+import { readJson, writeJson } from './storage';
+
 const KEY = 'geozeit_cards';
 const MAX_BOX = 4;
 const BOX_WEIGHT = [9, 5, 3, 1.5, 0.6];
 const NEW_CARD_WEIGHT = 4;
 
-export function loadProgress() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-  } catch {
-    return {};
-  }
-}
+export const loadProgress = () => readJson(KEY, {});
 
 export function recordAnswer(cardId, correct) {
   const all = loadProgress();
@@ -28,7 +24,7 @@ export function recordAnswer(cardId, correct) {
     r: prev.r + (correct ? 1 : 0),
     t: Date.now(),
   };
-  localStorage.setItem(KEY, JSON.stringify(all));
+  writeJson(KEY, all);
   return all[cardId];
 }
 

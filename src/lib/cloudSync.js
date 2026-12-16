@@ -1,5 +1,8 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { readJson, writeJson } from '@/lib/storage';
+import { RUNS_PREFIX, trimRuns } from '@/lib/runs';
+import { DAYS_KEY, legacyPoints } from '@/lib/progress';
 
 // Spiegelt den lokal gespeicherten Fortschritt in die Firestore-Datenbank des
 // angemeldeten Kontos und wieder zurück. Beim Login werden lokaler und
@@ -9,24 +12,18 @@ import { db } from '@/lib/firebase';
 //   runs        ← localStorage "geozeit_runs_*"    Spielläufe je Modus (Listen)
 //   cards       ← localStorage "geozeit_cards"      Karteikasten des Trainings (Karte → Stand)
 //   discovered  ← localStorage "geozeit_discovered" im Zeitstrahl entdeckte Inhalte (Liste von ids)
+//   read        ← localStorage "geozeit_read"       gelesene Lernkarten (Liste von ids)
+//   badges      ← localStorage "geozeit_badges"     verdiente Abzeichen (id → Zeitstempel)
+//   days        ← localStorage "geozeit_days"       Punkte je Tag (siehe progress.js)
 
-const RUNS_PREFIX = 'geozeit_runs_';
 const CARDS_KEY = 'geozeit_cards';
 const DISCOVERED_KEY = 'geozeit_discovered';
-const MAX_RUNS = 50;
+const READ_KEY = 'geozeit_read';
+const BADGES_KEY = 'geozeit_badges';
 
 let currentUid = null;
 let pushTimer = null;
 let patched = false;
-
-function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 function readLocalRuns() {
   const runs = {};
@@ -42,6 +39,9 @@ function readLocal() {
     runs: readLocalRuns(),
     cards: readJson(CARDS_KEY, {}),
     discovered: readJson(DISCOVERED_KEY, []),
+    read: readJson(READ_KEY, []),
+    badges: readJson(BADGES_KEY, {}),
+    days: readJson(DAYS_KEY, {}),
   };
 }
 
@@ -63,7 +63,7 @@ function mergeRunArrays(a = [], b = []) {
     }
   }
   out.sort((x, y) => (y.date || 0) - (x.date || 0));
-  return out.slice(0, MAX_RUNS);
+  return trimRuns(out);
 }
 
 // Karteikasten: je Karte gewinnt der zuletzt geänderte Stand (Feld t = Zeitstempel).
@@ -77,6 +77,22 @@ function mergeCards(a = {}, b = {}) {
 
 function mergeLists(a = [], b = []) {
   return Array.from(new Set([...(a || []), ...(b || [])]));
+}
+
+// Abzeichen: einmal verdient bleibt verdient; es zählt der früheste Zeitpunkt.
+function mergeBadges(a = {}, b = {}) {
+  const out = { ...(a || {}) };
+  for (const [id, ts] of Object.entries(b || {})) {
+    if (!out[id] || ts < out[id]) out[id] = ts;
+  }
+  return out;
+}
+
+// Punkte je Tag: auf beiden Seiten gezählte Tage stimmen überein oder wachsen – der höhere Stand gilt.
+function mergeDays(a = {}, b = {}) {
+  const out = { ...(a || {}) };
+  for (const [day, points] of Object.entries(b || {})) out[day] = Math.max(out[day] || 0, points);
+  return out;
 }
 
 async function writeCloud(uid, data, { overwrite = false } = {}) {
@@ -111,15 +127,21 @@ export async function pullAndMerge(uid) {
     runs,
     cards: mergeCards(local.cards, cloud.cards),
     discovered: mergeLists(local.discovered, cloud.discovered),
+    read: mergeLists(local.read, cloud.read),
+    badges: mergeBadges(local.badges, cloud.badges),
+    days: mergeDays(local.days, cloud.days),
   };
 
-  try {
-    for (const key of Object.keys(runs)) localStorage.setItem(key, JSON.stringify(runs[key]));
-    localStorage.setItem(CARDS_KEY, JSON.stringify(merged.cards));
-    localStorage.setItem(DISCOVERED_KEY, JSON.stringify(merged.discovered));
-  } catch {
-    // ignore
-  }
+  for (const key of Object.keys(runs)) writeJson(key, runs[key]);
+  writeJson(CARDS_KEY, merged.cards);
+  writeJson(DISCOVERED_KEY, merged.discovered);
+  writeJson(READ_KEY, merged.read);
+  // Abzeichen nur schreiben, wenn es welche gibt – sonst gilt das Gerät fälschlich als "schon geprüft"
+  if (Object.keys(merged.badges).length > 0) writeJson(BADGES_KEY, merged.badges);
+  // Konto aus der Zeit vor dem Punktesystem: den bisherigen Fortschritt einmalig anrechnen
+  if (!cloud.days) merged.days.start = Math.max(merged.days.start || 0, legacyPoints());
+  writeJson(DAYS_KEY, merged.days);
+
   await writeCloud(uid, merged);
   try {
     window.dispatchEvent(new Event('geozeit-synced'));
@@ -142,7 +164,7 @@ function flushPush() {
 
 function isSyncedKey(key) {
   return typeof key === 'string'
-    && (key.startsWith(RUNS_PREFIX) || key === CARDS_KEY || key === DISCOVERED_KEY);
+    && (key.startsWith(RUNS_PREFIX) || [CARDS_KEY, DISCOVERED_KEY, READ_KEY, BADGES_KEY, DAYS_KEY].includes(key));
 }
 
 // Startet die laufende Synchronisation nach dem Login.
@@ -174,5 +196,5 @@ export function stopSync() {
 // Überschreibt das Dokument komplett – ein Zusammenführen würde nichts löschen.
 export async function clearCloud(uid) {
   clearTimeout(pushTimer);
-  await writeCloud(uid, { runs: {}, cards: {}, discovered: [] }, { overwrite: true });
+  await writeCloud(uid, { runs: {}, cards: {}, discovered: [], read: [], badges: {}, days: {} }, { overwrite: true });
 }
