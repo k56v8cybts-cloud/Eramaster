@@ -1,105 +1,143 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRight, Lock, Flame, Star } from 'lucide-react';
-import { PATH, TOPIC_GAMES } from '@/lib/games';
-import { isUnlocked, previousOnPath } from '@/lib/badges';
-import { bestStreak, getStars } from '@/lib/runs';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Flame, Menu, Star } from 'lucide-react';
+import { BONUS_GAMES, isEarned, PATH, totalStars } from '@/lib/games';
+import { bestStreak, getRuns, getStars, isDone } from '@/lib/runs';
 import { useProgress } from '@/lib/progress';
-import DailyGoal from '@/components/DailyGoal';
+import { introSeen } from '@/lib/introData';
+import { readJson, writeJson } from '@/lib/storage';
+import { ADMIN_AVAILABLE, isAdmin, setAdmin } from '@/lib/admin';
+import AdminSwitch from '@/components/AdminSwitch';
+import StageCore from '@/components/StageCore';
 import Stars from '@/components/Stars';
 
-// Startseite: Tagesziel, geführter Weg, Themenspiele.
+// Startseite: oben der Weg aus vier Stufen (jede geschaffte schaltet die nächste frei),
+// darunter die weiteren Spiele (öffnen sich mit genug Sternen). Alles andere liegt unter „Mehr".
+
+// Spiele, deren Freischaltung hier schon zu sehen war; neue öffnen sich sichtbar nach kurzer Pause
+const SEEN_KEY = 'geozeit_freigeschaltet';
+const UNLOCK_DELAY = 700;
+const ALL = [...PATH, ...BONUS_GAMES];
+
 export default function Play() {
-  useProgress(); // nach einem Cloud-Abgleich neu zeichnen
-  const steps = PATH.map((game) => ({ game, stars: getStars(game.id), unlocked: isUnlocked(game.id) }));
-  // Nächster Schritt = erste freie Stufe ohne drei Sterne
-  const currentId = steps.find((s) => s.unlocked && s.stars < 3)?.game.id;
+  const { points } = useProgress(); // zeichnet auch nach einem Cloud-Abgleich neu
+  const [seen, setSeen] = useState(() => readJson(SEEN_KEY, []));
+  const [admin, setAdminOn] = useState(isAdmin);
+  const listRef = useRef(null);
+  const unlocked = ALL.filter((g) => isEarned(g.id)).map((g) => g.id).join();
+  const firstNew = unlocked.split(',').find((id) => !seen.includes(id));
+
+  useEffect(() => {
+    if (!firstNew) return undefined;
+    listRef.current?.querySelector(`[data-game="${firstNew}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const timer = setTimeout(() => {
+      writeJson(SEEN_KEY, unlocked.split(','));
+      setSeen(unlocked.split(','));
+    }, UNLOCK_DELAY);
+    return () => clearTimeout(timer);
+  }, [unlocked, firstNew]);
+
+  if (points === 0 && !introSeen()) return <Navigate to="/einfuehrung" replace />; // erster Besuch
+
+  const isOpen = (id) => admin || id === PATH[0].id || getRuns(id).length > 0 || (isEarned(id) && seen.includes(id));
+  const current = PATH.find((g) => isOpen(g.id) && !isDone(g.id));
+  const collected = totalStars();
   const record = bestStreak();
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-md px-5 pb-10 pt-3">
-        <DailyGoal />
-
-        <section className="mt-9">
-          <h2 className="font-display text-2xl font-bold text-foreground">Dein Weg</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Drei Sterne öffnen die nächste Stufe.</p>
-          <ol className="mt-5">
-            {steps.map((step, i) => (
-              <Step key={step.game.id} {...step} isCurrent={step.game.id === currentId} isLast={i === steps.length - 1} />
-            ))}
+    <div className="flex flex-col bg-background" style={{ height: '100dvh' }}>
+      <header className="pt-safe shrink-0">
+        <div className="mx-auto flex h-14 max-w-md items-center justify-between pl-5 pr-2">
+          <h1 className="font-display text-xl font-bold text-foreground">Eramaster</h1>
+          {ADMIN_AVAILABLE && <span className="ml-auto mr-1"><AdminSwitch on={admin} onChange={(on) => { setAdmin(on); setAdminOn(on); }} /></span>}
+          <Link to="/mehr" className="flex h-11 items-center gap-2 px-3 text-sm font-medium text-muted-foreground">
+            Mehr <Menu className="h-5 w-5" />
+          </Link>
+        </div>
+      </header>
+      <main ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-md px-4 pt-1" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}>
+          <ol>
+            {PATH.map((game, i) => {
+              const open = isOpen(game.id);
+              return (
+                <li key={game.id}>
+                  {i > 0 && ( // Verbindung zur Stufe davor: füllt sich, wenn sie geschafft ist
+                    <span className="ml-[46px] block h-5 w-1 overflow-hidden bg-border">
+                      <span className={`block w-full bg-accent transition-[height] duration-500 ${open ? 'h-full' : 'h-0'}`} />
+                    </span>
+                  )}
+                  <GameCard game={game} open={open} isCurrent={game === current} lockedText={i > 0 && `Öffnet sich nach den ${PATH[i - 1].title}`}
+                    trailing={isDone(game.id) && <Stars count={getStars(game.id)} size="h-5 w-5" />} explore />
+                </li>
+              );
+            })}
           </ol>
-        </section>
 
-        <section className="mt-9">
-          <h2 className="font-display text-2xl font-bold text-foreground">Freies Spiel</h2>
-          <div className="mt-4 divide-y divide-border overflow-hidden rounded-3xl bg-card">
-            <GameRow to="/spiel/aelter" title="Was ist älter?" subtitle="Wie lang wird deine Serie?"
-              trailing={record > 0 && (
-                <span className="flex items-center gap-1 text-sm font-semibold tabular-nums text-accent" aria-label={`Rekord: ${record}`}>
-                  <Flame className="h-4 w-4" fill="currentColor" />{record}
-                </span>
-              )} />
-            {TOPIC_GAMES.map((g) => (
-              <GameRow key={g.id} to={`/spiel/${g.id}`} title={g.title} subtitle={g.count} trailing={<Stars count={getStars(g.id)} />} />
-            ))}
-          </div>
-        </section>
-      </div>
+          <section className="mt-9">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-display text-xl font-bold text-foreground">Weitere Spiele</h2>
+              <StarCount aria-label={`${collected} Sterne gesammelt`}>{collected}</StarCount>
+            </div>
+            <p className="mt-0.5 px-1 text-sm text-muted-foreground">Deine Sterne schalten sie frei.</p>
+            <ul className="mt-4 flex flex-col gap-3">
+              {BONUS_GAMES.map((game) => {
+                const open = isOpen(game.id);
+                const done = isDone(game.id) && <Stars count={getStars(game.id)} size="h-5 w-5" />;
+                const streak = game.id === 'olderthan' && record > 0 && (
+                  <span className="flex items-center gap-1 text-base font-semibold tabular-nums text-accent" aria-label={`Rekord: ${record}`}>
+                    <Flame className="h-5 w-5" fill="currentColor" />{record}
+                  </span>
+                );
+                return (
+                  <li key={game.id}>
+                    <GameCard game={game} open={open} lockedText={`Öffnet sich mit ${game.needs} Sternen`}
+                      trailing={open ? streak || done : <StarCount muted>{Math.min(collected, game.needs)}/{game.needs}</StarCount>} />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      </main>
     </div>
   );
 }
 
-// Kreis und Titel starten das Spiel; darunter geht es zum Lernen derselben Schichten (auch vor dem Freischalten).
-function Step({ game, stars, unlocked, isCurrent, isLast }) {
-  const prev = previousOnPath(game.id);
-  const node = !unlocked
-    ? 'bg-muted text-muted-foreground'
-    : stars === 3 ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground';
-  const gameUrl = `/spiel/${game.id}`;
-
-  const head = (
-    <>
-      <span className={`z-[1] flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full ${node} ${isCurrent ? 'ring-4 ring-primary/25' : ''}`}>
-        {!unlocked ? <Lock className="h-5 w-5" /> : stars === 3 ? <Star className="h-6 w-6" fill="currentColor" /> : <span className="ml-0.5 h-0 w-0 border-y-[8px] border-l-[13px] border-y-transparent border-l-current" />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={`block text-lg font-semibold leading-tight ${unlocked ? 'text-foreground' : 'text-muted-foreground'}`}>{game.title}</span>
-        <span className="block text-sm text-muted-foreground">{unlocked ? game.count : `Erst drei Sterne bei „${prev.title}“ holen`}</span>
-      </span>
-      {unlocked && <Stars count={stars} size="h-5 w-5" />}
-    </>
-  );
+function StarCount({ muted, children, ...rest }) {
   return (
-    <li className={`relative ${isLast ? '' : 'pb-7'}`}>
-      {!isLast && <span className={`absolute bottom-1 left-[22px] top-[52px] w-1 rounded-full ${stars === 3 ? 'bg-accent' : 'bg-muted'}`} />}
-      {unlocked
-        ? <Link to={gameUrl} className="flex min-h-12 items-center gap-4">{head}</Link>
-        : <div className="flex min-h-12 items-center gap-4">{head}</div>}
-      <div className="ml-16 mt-3 flex gap-2">
-        {isCurrent && (
-          <Link to={gameUrl} className="flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-2xl bg-primary px-2 text-[15px] font-semibold text-primary-foreground">
-            {stars > 0 ? 'Drei Sterne holen' : 'Los geht’s'}
-          </Link>
-        )}
-        <Link to={`/entdecken/${game.id}`} aria-label={`${game.title} entdecken`}
-          className={`flex items-center justify-center rounded-2xl bg-primary/10 font-semibold text-primary ${isCurrent ? 'h-12 px-3 text-[15px]' : 'h-10 px-4 text-sm'}`}>
-          Entdecken
-        </Link>
-      </div>
-    </li>
+    <span className={`flex items-center gap-1 font-semibold tabular-nums ${muted ? 'text-sm text-muted-foreground' : 'text-lg text-accent'}`} {...rest}>
+      <Star className={muted ? 'h-4 w-4' : 'h-5 w-5'} fill="currentColor" />{children}
+    </span>
   );
 }
 
-function GameRow({ to, title, subtitle, trailing }) {
+// Ein Kasten je Spiel: farbig mit Knöpfen, solange verschlossen grau mit Schloss und Bedingung.
+function GameCard({ game, open, isCurrent, lockedText, trailing, explore }) {
+  const { id, title, count, path = `/spiel/${id}` } = game;
+  const button = 'flex h-11 flex-1 items-center justify-center rounded-2xl text-[15px] font-semibold';
   return (
-    <Link to={to} className="flex min-h-[68px] items-center gap-3 px-5 py-3 active:bg-muted">
+    <div data-game={id} className={`flex gap-4 rounded-3xl p-4 transition-[background-color,box-shadow] delay-500 duration-700 ${open ? 'bg-card' : 'bg-muted/40'} ${isCurrent ? 'ring-2 ring-primary' : ''}`}>
+      <StageCore stageId={id} locked={!open} done={explore && isDone(id)} className="w-16" />
       <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold leading-tight text-foreground">{title}</p>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <div className="flex min-h-[52px] flex-col justify-center">
+          <h3 className={`font-display text-xl font-bold leading-tight transition-colors duration-700 max-[359px]:text-lg ${open ? 'text-foreground' : 'text-muted-foreground'}`}>{title}</h3>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm leading-snug text-muted-foreground">{open ? count : lockedText}</p>
+            <span className="flex-shrink-0">{trailing}</span>
+          </div>
+        </div>
+        <motion.div initial={false} animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }} transition={{ duration: 0.4, delay: 0.5 }} className="overflow-hidden">
+          {open && (
+            <div className="flex gap-2 pt-2">
+              <Link to={path} aria-label={`${title} spielen`}
+                className={`${button} ${isCurrent ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'}`}>Spielen</Link>
+              {explore && <Link to={`/entdecken/${id}`} aria-label={`${title} entdecken`} className={`${button} bg-primary/10 text-primary`}>Entdecken</Link>}
+            </div>
+          )}
+        </motion.div>
       </div>
-      {trailing}
-      <ChevronRight className="h-5 w-5 flex-shrink-0 text-muted-foreground/50" />
-    </Link>
+    </div>
   );
 }

@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Flame, X } from 'lucide-react';
+import { Flame, X } from 'lucide-react';
 import { pickPair } from '@/lib/olderThanData';
+import { isEarned, isUnlocked } from '@/lib/games';
 import { agoInWords } from '@/lib/format';
 import { bestStreak, saveRun } from '@/lib/runs';
 import { addPoints, POINTS } from '@/lib/progress';
@@ -16,6 +17,7 @@ export default function OlderThanGame() {
   const [streak, setStreak] = useState(0);
   const [pickedId, setPickedId] = useState(null);
   const [over, setOver] = useState(false);
+  const [counts] = useState(() => isEarned('olderthan')); // nur per Admin-Schalter offen: Serie zählt nicht
   const locked = useRef(false); // sperrt sofort, auch bei zwei Tipps im selben Moment
 
   const older = pair[0].start_ma >= pair[1].start_ma ? pair[0] : pair[1];
@@ -28,9 +30,9 @@ export default function OlderThanGame() {
     setPickedId(item.id);
     if (item.id === older.id) {
       setStreak((s) => s + 1);
-      addPoints(POINTS.right);
+      if (counts) addPoints(POINTS.right);
     } else {
-      saveRun('olderthan', { streak });
+      if (counts) saveRun('olderthan', { streak });
     }
   };
 
@@ -51,6 +53,8 @@ export default function OlderThanGame() {
     setOver(false);
   };
 
+  if (!isUnlocked('olderthan')) return <Navigate to="/" replace />;
+
   if (over) {
     const isRecord = streak > record;
     return (
@@ -59,9 +63,9 @@ export default function OlderThanGame() {
         celebrate={isRecord}
         title={isRecord ? 'Neuer Rekord!' : 'Serie beendet'}
         subtitle={isRecord ? `${streak} Richtige in Folge` : `Dein Rekord: ${record}`}
-        points={streak * POINTS.right}
+        points={counts ? streak * POINTS.right : 0}
         primary={{ label: 'Nochmal', onClick: restart }}
-        secondary={[{ label: 'Fertig', onClick: () => navigate('/') }]}
+        secondary={[{ label: 'Zur Übersicht', onClick: () => navigate('/') }]}
       />
     );
   }
@@ -117,9 +121,9 @@ function Card({ item, answered, isOlder, isPicked, onClick }) {
           {agoInWords(item.start_ma, item.end_ma)}
         </motion.span>
       )}
-      {answered && (isOlder || isPicked) && (
-        <span className={`absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-white ${isOlder ? 'bg-green-600' : 'bg-red-600'}`}>
-          {isOlder ? <Check className="h-5 w-5" strokeWidth={3} /> : <X className="h-5 w-5" strokeWidth={3} />}
+      {answered && isPicked && !isOlder && (
+        <span className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white">
+          <X className="h-5 w-5" strokeWidth={3} />
         </span>
       )}
     </motion.button>

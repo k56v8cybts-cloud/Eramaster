@@ -5,10 +5,12 @@ import { refreshBadges } from '@/lib/badges';
 import { getProgress } from '@/lib/progress';
 
 // Meldet neue Abzeichen und Ränge mit einem kurzen Banner am oberen Rand.
-// Geprüft wird bei Punktgewinn, Seitenwechsel, nach dem Cloud-Abgleich und alle paar Sekunden.
+// Geprüft wird bei Punktgewinn, Seitenwechsel, nach dem Cloud-Abgleich und alle paar Sekunden,
+// aber nicht während einer Runde: Was dort verdient wurde, erscheint danach.
 
 const SHOW_MS = 3500;
 const CHECK_MS = 3000;
+const IN_ROUND = /^\/(spiel|ueben\/runde|einfuehrung)/;
 
 export default function Celebrations() {
   const { pathname } = useLocation();
@@ -17,6 +19,7 @@ export default function Celebrations() {
   const current = queue[0];
 
   useEffect(() => {
+    if (IN_ROUND.test(pathname)) return undefined;
     const check = () => {
       const news = refreshBadges().map((b) => ({ key: b.id, label: 'Neues Abzeichen', title: b.name, color: b.color, icon: b.icon }));
       const { rank, rankIndex } = getProgress();

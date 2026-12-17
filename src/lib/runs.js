@@ -28,13 +28,12 @@ export function saveRun(gameId, run) {
 
 export const bestStreak = () => getRuns('olderthan').reduce((m, r) => Math.max(m, r.streak || 0), 0);
 
-// Sterne: 3 = fehlerfrei, 2 = wenige Fehler (bis 15 %), 1 = geschafft
-export function starsForErrors(errors, total) {
-  if (errors === 0) return 3;
-  return errors <= Math.max(1, Math.round(total * 0.15)) ? 2 : 1;
-}
+// Drei Sterne zum Start, jeder Fehler kostet einen. Auch ohne Sterne zählt die Runde als geschafft.
+export const starsForErrors = (errors) => Math.max(0, 3 - errors);
+
+export const isDone = (gameId) => getRuns(gameId).some(isComplete);
 
 export function getStars(gameId) {
   return getRuns(gameId).filter(isComplete)
-    .reduce((m, r) => Math.max(m, starsForErrors(r.errors, r.total || 1)), 0);
+    .reduce((m, r) => Math.max(m, starsForErrors(r.errors)), 0);
 }

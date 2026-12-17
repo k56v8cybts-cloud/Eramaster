@@ -5,7 +5,8 @@ import { Star } from 'lucide-react';
 import DailyGoal from '@/components/DailyGoal';
 
 // Abschluss einer Runde: Sterne (oder eine große Zahl), Punkte, Tagesziel, nächster Schritt.
-export default function ResultScreen({ title, subtitle, stars, bigNumber, celebrate, points, note, primary, secondary }) {
+// children steht an der Stelle des Tagesziels (auf dem Weg: die freigeschaltete Stufe).
+export default function ResultScreen({ title, subtitle, stars, bigNumber, celebrate, points, note, primary, secondary, children = <DailyGoal /> }) {
   useEffect(() => {
     if (!celebrate) return undefined;
     const timer = setTimeout(() => confetti({
@@ -16,11 +17,12 @@ export default function ResultScreen({ title, subtitle, stars, bigNumber, celebr
   }, [celebrate, stars]);
 
   return (
-    <div className="flex flex-col overflow-y-auto bg-background" style={{ height: '100dvh' }}>
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 pb-8 pt-16">
+    <div className="pt-safe flex flex-col bg-background" style={{ height: '100dvh' }}>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex min-h-full w-full max-w-sm flex-col px-6 pb-2 pt-6">
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           {stars !== undefined && (
-            <div className="mb-6 flex items-end gap-2" role="img" aria-label={`${stars} von 3 Sternen`}>
+            <div className="mb-4 flex items-end gap-2" role="img" aria-label={`${stars} von 3 Sternen`}>
               {[1, 2, 3].map((n) => (
                 <motion.span key={n} className={n === 2 ? 'mb-4' : ''}
                   initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }}
@@ -39,10 +41,14 @@ export default function ResultScreen({ title, subtitle, stars, bigNumber, celebr
           {points > 0 && <p className="mt-4 text-xl font-bold tabular-nums text-accent">+{points} Punkte</p>}
         </div>
 
-        <div className="mt-8"><DailyGoal /></div>
+        {children && <div className="mt-6">{children}</div>}
         {note && <p className="mt-5 rounded-2xl bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">{note}</p>}
 
-        <div className="mt-6 flex flex-col gap-2">
+        </div>
+      </div>
+      {/* Knöpfe bleiben stehen, auch wenn der Inhalt auf kleinen Bildschirmen scrollt */}
+      <div className="mx-auto w-full max-w-sm flex-shrink-0 px-6 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)' }}>
+        <div className="flex flex-col gap-2">
           <button onClick={primary.onClick} className="h-14 w-full rounded-2xl bg-primary text-base font-semibold text-primary-foreground">{primary.label}</button>
           {secondary.map((b) => (
             <button key={b.label} onClick={b.onClick} className="h-12 w-full rounded-2xl text-base font-medium text-foreground">{b.label}</button>

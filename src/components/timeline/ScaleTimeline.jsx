@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, Check } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { contrastColor, getByLevel, getChildren } from '@/lib/geoUtils';
 import { shortAge } from '@/lib/format';
+import { MA_PER_SCREEN } from '@/lib/timeScale';
 import ContextBar from './ContextBar';
+import { MiniMap } from './ScaleParts';
 
-// Echter linearer Maßstab: 5 CSS-px pro Million Jahre.
-const PX_PER_MA = 5;
 const THIN_TILE_PX = 26; // darunter: Mini-Beschriftung
 const CHIP_H = 24;       // Höhe einer Entdecken-Marke
 const CHIP_GAP = 3;
@@ -31,9 +31,9 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // ---------- Statische Ebene: Kacheln + Lineal (rendert einmal) ----------
 
-function Tile({ item, onSelect }) {
-  const top = item.end_ma * PX_PER_MA;
-  const height = (item.start_ma - item.end_ma) * PX_PER_MA;
+function Tile({ item, px, onSelect }) {
+  const top = item.end_ma * px;
+  const height = (item.start_ma - item.end_ma) * px;
   const thin = height < THIN_TILE_PX;
   const textColor = contrastColor(item.color);
   const box = tileBox(item);
@@ -46,7 +46,7 @@ function Tile({ item, onSelect }) {
     >
       {/* Beschriftung bleibt beim Scrollen oben kleben, solange man in der Einheit ist */}
       <span
-        className={`sticky block text-center font-semibold px-1 break-words ${thin ? 'text-[9px] leading-[12px] top-0' : 'text-[11px] leading-tight top-1.5 pt-1.5'}`}
+        className={`sticky block text-center font-semibold px-1 break-words hyphens-auto ${thin ? 'text-[9px] leading-[12px] top-0' : 'text-[11px] leading-tight top-1.5 pt-1.5'}`}
         style={{ color: textColor, textShadow: '0 1px 2px rgba(0,0,0,0.15)' }}
         lang="de"
       >
@@ -56,17 +56,17 @@ function Tile({ item, onSelect }) {
   );
 }
 
-const TilesLayer = React.memo(function TilesLayer({ onSelect, ticks }) {
+const TilesLayer = React.memo(function TilesLayer({ onSelect, ticks, px }) {
   return (
     <div className="absolute inset-0">
-      {EONS.map((e) => <Tile key={e.id} item={e} onSelect={onSelect} />)}
-      {ERAS.map((e) => <Tile key={e.id} item={e} onSelect={onSelect} />)}
-      {PERIODS.map((p) => <Tile key={p.id} item={p} onSelect={onSelect} />)}
+      {EONS.map((e) => <Tile key={e.id} item={e} px={px} onSelect={onSelect} />)}
+      {ERAS.map((e) => <Tile key={e.id} item={e} px={px} onSelect={onSelect} />)}
+      {PERIODS.map((p) => <Tile key={p.id} item={p} px={px} onSelect={onSelect} />)}
 
       {/* Lineal: liegt am rechten Rand über den Kacheln */}
       <div className="absolute top-0 bottom-0 right-0 w-16 pointer-events-none">
         {ticks.map((t) => (
-          <div key={t.ma} className="absolute right-0 flex items-center" style={{ top: t.ma * PX_PER_MA }}>
+          <div key={t.ma} className="absolute right-0 flex items-center" style={{ top: t.ma * px }}>
             {t.major && (
               <span className="absolute right-[22px] -translate-y-1/2 rounded bg-black/55 px-1 py-px text-[10px] font-semibold text-white tabular-nums whitespace-nowrap">
                 {t.ma === 0 ? 'heute' : shortAge(t.ma)}
@@ -90,13 +90,12 @@ const TilesLayer = React.memo(function TilesLayer({ onSelect, ticks }) {
 
 // ---------- Entdecken-Ebene: Marken, die an ihrer Stelle aufploppen ----------
 
-const DiscoverLayer = React.memo(function DiscoverLayer({ chips, activeId, revealedCount, discovered, onJump }) {
+const DiscoverLayer = React.memo(function DiscoverLayer({ chips, activeId, revealedCount, onJump }) {
   return (
     <div className="absolute inset-0 pointer-events-none">
       {chips.map((chip, i) => {
         const revealed = i < revealedCount;
         const isActive = chip.item.id === activeId;
-        const done = discovered.has(chip.item.id);
         return (
           <button
             key={chip.item.id}
@@ -117,11 +116,9 @@ const DiscoverLayer = React.memo(function DiscoverLayer({ chips, activeId, revea
             }}
           >
             <span
-              className="flex-shrink-0 w-3.5 h-3.5 rounded-full flex items-center justify-center"
+              className="flex-shrink-0 w-3.5 h-3.5 rounded-full"
               style={{ backgroundColor: chip.item.color }}
-            >
-              {done && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
-            </span>
+            />
             <span className="truncate text-[11px] font-semibold text-foreground">{chip.item.title}</span>
           </button>
         );
@@ -152,10 +149,10 @@ function DiscoverCard({ item, onOpen }) {
 }
 
 // Marken untereinander anordnen, ohne dass sie sich überlappen (dichte Stellen rücken leicht nach unten).
-function layoutChips(items) {
+function layoutChips(items, px) {
   let prevBottom = -Infinity;
   return items.map((item) => {
-    const y = Math.max(item.ma * PX_PER_MA - CHIP_H / 2, prevBottom + CHIP_GAP);
+    const y = Math.max(item.ma * px - CHIP_H / 2, prevBottom + CHIP_GAP);
     prevBottom = y + CHIP_H;
     return { item, y };
   });
@@ -163,11 +160,14 @@ function layoutChips(items) {
 
 // ---------- Ansicht ----------
 
-// Maßstabsgetreue Ansicht: 1 Mio. Jahre = 5 px. Inhalte tauchen an ihrer Stelle auf.
-export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, trailing }) {
+// Maßstabsgetreue Ansicht: ein Bildschirm = 100 Mio. Jahre. Inhalte tauchen an ihrer Stelle auf.
+export default function ScaleTimeline({ items, onDiscover, onOpen, trailing }) {
   const scrollRef = useRef(null);
   const [ma, setMa] = useState(0);
   const [vh, setVh] = useState(0);
+  const px = (vh || 500) / MA_PER_SCREEN; // Pixel je Million Jahre
+  const pxRef = useRef(px);
+  const maRef = useRef(0);
   const [revealed, setRevealed] = useState({ chips: null, count: 0 });
 
   const onSelect = useCallback((unit) => onOpen(`unit:${unit.id}`), [onOpen]);
@@ -179,7 +179,7 @@ export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, t
     return arr;
   }, []);
 
-  const chips = useMemo(() => layoutChips(items), [items]);
+  const chips = useMemo(() => layoutChips(items, px), [items, px]);
 
   // Scroll → aktuelles Alter, per rAF gedrosselt
   useEffect(() => {
@@ -189,7 +189,8 @@ export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, t
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
-        setMa(clamp(el.scrollTop / PX_PER_MA, 0, TOTAL_MA));
+        maRef.current = clamp(el.scrollTop / pxRef.current, 0, TOTAL_MA);
+        setMa(maRef.current);
         ticking = false;
       });
     };
@@ -199,8 +200,14 @@ export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, t
     return () => { el.removeEventListener('scroll', onScroll); ro.disconnect(); };
   }, []);
 
+  // andere Bildschirmhöhe (z. B. gedrehtes Handy): an derselben Stelle der Zeit bleiben
+  useLayoutEffect(() => {
+    pxRef.current = px;
+    scrollRef.current.scrollTop = maRef.current * px;
+  }, [px]);
+
   // Welche Marke liegt gerade auf der Leselinie?
-  const lineY = ma * PX_PER_MA;
+  const lineY = ma * px;
   const activeChip = useMemo(() => {
     let best = null;
     let bestDist = CHIP_H / 2 + CHIP_GAP + 6;
@@ -229,10 +236,7 @@ export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, t
   const onJump = useCallback((chip) => {
     scrollRef.current?.scrollTo({ top: chip.y + CHIP_H / 2, behavior: 'smooth' });
   }, []);
-  const jumpTo = (clientY, rect) => {
-    const frac = clamp((clientY - rect.top) / rect.height, 0, 1);
-    scrollRef.current.scrollTop = frac * TOTAL_MA * PX_PER_MA;
-  };
+  const jumpTo = (toMa) => { scrollRef.current.scrollTop = toMa * px; };
   const miniH = Math.min(vh * 0.5, 420);
 
   return (
@@ -248,13 +252,13 @@ export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, t
             <div className="absolute inset-x-0 flex flex-col items-center px-8 text-center" style={{ top: Math.max(24, vh / 2 - 150) }}>
               <p className="font-display text-lg font-semibold text-foreground">Scrolle in die Vergangenheit</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Ein Bildschirm sind hier {vh ? Math.round(vh / PX_PER_MA) : '…'} Millionen Jahre.
+                Ein Bildschirm sind hier {MA_PER_SCREEN} Millionen Jahre.
               </p>
               <ArrowDown className="mt-3 h-5 w-5 text-muted-foreground" />
             </div>
-            <div className="relative" style={{ height: TOTAL_MA * PX_PER_MA }}>
-              <TilesLayer onSelect={onSelect} ticks={ticks} />
-              <DiscoverLayer chips={chips} activeId={activeId} revealedCount={revealedCount} discovered={discovered} onJump={onJump} />
+            <div className="relative" style={{ height: TOTAL_MA * px }}>
+              <TilesLayer onSelect={onSelect} ticks={ticks} px={px} />
+              <DiscoverLayer chips={chips} activeId={activeId} revealedCount={revealedCount} onJump={onJump} />
             </div>
           </div>
         </div>
@@ -268,22 +272,10 @@ export default function ScaleTimeline({ items, discovered, onDiscover, onOpen, t
         </div>
 
         {/* Mini-Übersicht der 4,6 Ga, antippbar zum Springen */}
-        {miniH > 0 && (
-          <div
-            className="absolute left-1 top-3 z-10 w-3 cursor-pointer overflow-hidden rounded-full ring-1 ring-white/80"
-            style={{ height: miniH }}
-            onClick={(e) => jumpTo(e.clientY, e.currentTarget.getBoundingClientRect())}
-          >
-            {EONS.map((e) => (
-              <div key={e.id} className="absolute inset-x-0"
-                style={{ top: (e.end_ma / TOTAL_MA) * miniH, height: ((e.start_ma - e.end_ma) / TOTAL_MA) * miniH, backgroundColor: e.color }} />
-            ))}
-            <div className="absolute inset-x-0 h-1 -translate-y-1/2 bg-white ring-1 ring-black/70" style={{ top: (ma / TOTAL_MA) * miniH }} />
-          </div>
-        )}
+        {miniH > 0 && <MiniMap ma={ma} total={TOTAL_MA} height={miniH} onJump={jumpTo} className="-left-1.5" />}
 
         {/* Kurzkarte zur Marke auf der Leselinie; antippen öffnet die Lernkarte */}
-        <div className="absolute inset-x-3 bottom-[4.25rem] z-20">
+        <div className="absolute inset-x-3 bottom-3 z-20">
           {activeChip && <DiscoverCard key={activeId} item={activeChip.item} onOpen={onOpen} />}
         </div>
       </div>

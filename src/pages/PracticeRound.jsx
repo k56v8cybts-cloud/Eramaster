@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { ALL_CARDS, buildOptions, cardsForTopics } from '@/lib/trainingData';
 import { pickSession, recordAnswer } from '@/lib/srs';
 import { addPoints, POINTS } from '@/lib/progress';
@@ -107,7 +107,6 @@ function Round({ cards, onReplay }) {
                   <button key={option} onClick={() => choose(option)} disabled={answered}
                     className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-5 py-3 text-left text-base font-medium leading-snug transition-colors ${look}`}>
                     <span className="flex-1">{option}</span>
-                    {isRight && <Check className="h-5 w-5 flex-shrink-0" strokeWidth={3} />}
                     {isWrong && <X className="h-5 w-5 flex-shrink-0" strokeWidth={3} />}
                   </button>
                 );

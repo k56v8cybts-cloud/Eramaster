@@ -1,23 +1,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Settings } from 'lucide-react';
+import { ChevronRight, Clock, Settings } from 'lucide-react';
 import { useProgress } from '@/lib/progress';
-import { getStars } from '@/lib/runs';
-import { GAMES } from '@/lib/games';
+import { GAMES, totalStars } from '@/lib/games';
 import { BADGES, isEarned } from '@/lib/badges';
 import SubPage from '@/components/layout/SubPage';
 import RankStrip from '@/components/layout/RankStrip';
+import DailyGoal from '@/components/DailyGoal';
 
-const GAME_IDS = Object.keys(GAMES);
+const MAX_STARS = Object.keys(GAMES).length * 3;
 
 // Profil: Rang, Zahlen, Abzeichen. Einstellungen liegen hinter dem Zahnrad.
 export default function Profile() {
   const { points, streak, rank, rankIndex, rankPct, next } = useProgress();
-  const stars = GAME_IDS.reduce((s, id) => s + getStars(id), 0);
   const earned = BADGES.filter((b) => isEarned(b.id)).length;
 
   return (
-    <SubPage title="Profil" backTo="/" action={(
+    <SubPage title="Profil" backTo="/mehr" action={(
       <Link to="/einstellungen" aria-label="Einstellungen" className="flex h-10 w-10 items-center justify-center rounded-full text-foreground">
         <Settings className="h-5 w-5" />
       </Link>
@@ -35,14 +34,25 @@ export default function Profile() {
           </p>
         </section>
 
+        <div className="mt-8"><DailyGoal /></div>
+
         <dl className="mt-8 grid grid-cols-3 divide-x divide-border rounded-3xl bg-card py-4">
-          {[['Punkte', points.toLocaleString('de-DE')], [streak === 1 ? 'Tag in Folge' : 'Tage in Folge', streak], ['Sterne', `${stars}/${GAME_IDS.length * 3}`]].map(([label, value]) => (
+          {[['Punkte', points.toLocaleString('de-DE')], [streak === 1 ? 'Tag in Folge' : 'Tage in Folge', streak], ['Sterne', `${totalStars()}/${MAX_STARS}`]].map(([label, value]) => (
             <div key={label} className="flex flex-col-reverse items-center px-1">
               <dt className="text-xs text-muted-foreground">{label}</dt>
               <dd className="font-display text-2xl font-bold tabular-nums text-foreground">{value}</dd>
             </div>
           ))}
         </dl>
+
+        <Link to="/einfuehrung" state={{ from: '/profil' }} className="mt-4 flex min-h-[68px] items-center gap-4 rounded-3xl bg-card px-5 py-3">
+          <Clock className="h-6 w-6 flex-shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold leading-tight text-foreground">Die Erdgeschichte an einem Tag</span>
+            <span className="block text-sm text-muted-foreground">Einführung und Schätztest</span>
+          </span>
+          <ChevronRight className="h-5 w-5 flex-shrink-0 text-muted-foreground/50" />
+        </Link>
 
         <section className="mt-10">
           <div className="flex items-baseline justify-between">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Skull } from 'lucide-react';
+import { Skull, X } from 'lucide-react';
 
 // Massenaussterben als dunkles Band auf dem Zeitstrahl. In „Entdecken" mit Namen, im Spiel
 // als unbekannte Stelle (title = null).
@@ -19,6 +19,7 @@ export default function ExtinctionBand({ tileId, title, state = 'default', onCli
     >
       <Skull className="h-4 w-4 flex-shrink-0" />
       <span className="text-[13px] font-semibold leading-tight">{title || '?'}</span>
+      {state === 'wrong' && <X className="h-4 w-4 flex-shrink-0" strokeWidth={3} aria-label="falsch" />}
     </button>
   );
 }

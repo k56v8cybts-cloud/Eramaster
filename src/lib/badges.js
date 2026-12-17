@@ -1,4 +1,4 @@
-// Abzeichen & Freischaltung des geführten Wegs.
+// Abzeichen.
 //
 // Jedes Abzeichen hat eine Bedingung (check), die aus den vorhandenen Fortschrittsdaten
 // berechnet wird. Einmal verdiente Abzeichen werden zusätzlich dauerhaft festgehalten
@@ -15,7 +15,6 @@ import { longestDayStreak } from './progress';
 import { getDiscovered, getRead } from './discovery';
 import { loadProgress } from './srs';
 import { DISCOVER_ITEMS } from './timelineItems';
-import { PATH } from './games';
 
 const BADGES_KEY = 'geozeit_badges';
 
@@ -29,7 +28,7 @@ export const BADGES = [
   { id: 'eons',        name: 'Äonen-Meister',      icon: Circle,        color: '#0EA5B7', hint: 'Hole drei Sterne bei den Äonen.',                 check: () => errorFree('eons') },
   { id: 'eras',        name: 'Ären-Meister',       icon: Layers,        color: '#2A9D8F', hint: 'Hole drei Sterne bei den Ären.',                  check: () => errorFree('eras') },
   { id: 'periods',     name: 'Perioden-Meister',   icon: Grid3x3,       color: '#4FA64E', hint: 'Hole drei Sterne bei den Perioden.',              check: () => errorFree('periods') },
-  { id: 'expert',      name: 'Experten-Meister',   icon: GraduationCap, color: '#E4572E', hint: 'Hole drei Sterne in der Expertenrunde.',               check: () => errorFree('expert') },
+  { id: 'expert',      name: 'Experten-Meister',   icon: GraduationCap, color: '#E4572E', hint: 'Hole drei Sterne im Expertenmodus.',               check: () => errorFree('expert') },
   { id: 'bigfive',     name: 'Big-Five-Kenner',    icon: Skull,         color: '#C1443B', hint: 'Hole drei Sterne beim Massenaussterben.',                  check: () => errorFree('bigfive') },
   { id: 'creatures',   name: 'Urzeit-Kenner',      icon: Footprints,    color: '#2A9D8F', hint: 'Hole drei Sterne bei den Lebewesen.',      check: () => errorFree('creatures') },
   { id: 'milestones',  name: 'Evolutions-Meister', icon: Dna,           color: '#7C5CD6', hint: 'Hole drei Sterne bei den Meilensteinen.',     check: () => errorFree('milestones') },
@@ -70,20 +69,4 @@ export function refreshBadges() {
     writeJson(BADGES_KEY, earned);
   }
   return firstRun ? [] : fresh;
-}
-
-// Stufe auf dem geführten Weg vor diesem Spiel (null = Anfang oder kein Teil des Wegs)
-export function previousOnPath(gameId) {
-  return PATH[PATH.findIndex((g) => g.id === gameId) - 1] || null;
-}
-
-// Spielbar? Auf dem Weg erst, wenn die Stufe davor fehlerfrei geschafft ist; sonst immer.
-export function isUnlocked(gameId) {
-  const prev = previousOnPath(gameId);
-  return !prev || isEarned(prev.id);
-}
-
-export function nextOnPath(gameId) {
-  const i = PATH.findIndex((g) => g.id === gameId);
-  return i === -1 ? null : PATH[i + 1] || null;
 }

@@ -1,8 +1,9 @@
 import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/AuthContext';
-import MainLayout from '@/components/layout/MainLayout';
 import Celebrations from '@/components/Celebrations';
+import Intro from './pages/Intro';
 import Play from './pages/Play';
+import More from './pages/More';
 import Discover from './pages/Discover';
 import DiscoverStage from './pages/DiscoverStage';
 import Practice from './pages/Practice';
@@ -14,7 +15,7 @@ import Settings from './pages/Settings';
 
 // Adressen aus der Zeit vor dem Umbau (Lesezeichen)
 const OLD_PATHS = {
-  '/timeline/scroll': '/entdecken?ansicht=massstab',
+  '/timeline/scroll': '/entdecken',
   '/knowledge/*': '/entdecken',
   '/milestones/*': '/entdecken',
   '/creatures/*': '/entdecken',
@@ -29,12 +30,12 @@ export default function App() {
       <Router>
         <Celebrations />
         <Routes>
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Play />} />
-            <Route path="/entdecken" element={<Discover />} />
-            <Route path="/entdecken/:stageId" element={<DiscoverStage />} />
-            <Route path="/ueben" element={<Practice />} />
-          </Route>
+          <Route path="/" element={<Play />} />
+          <Route path="/einfuehrung" element={<Intro />} />
+          <Route path="/mehr" element={<More />} />
+          <Route path="/entdecken" element={<Discover />} />
+          <Route path="/entdecken/:stageId" element={<DiscoverStage />} />
+          <Route path="/ueben" element={<Practice />} />
           <Route path="/ueben/runde" element={<PracticeRound />} />
           <Route path="/spiel/aelter" element={<OlderThanGame />} />
           <Route path="/spiel/:gameId" element={<PlacementGame />} />

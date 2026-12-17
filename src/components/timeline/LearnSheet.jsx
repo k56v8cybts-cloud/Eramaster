@@ -12,7 +12,7 @@ const INFO_ROWS = [
 const SWIPE_PX = 70;
 
 // Lernkarte von unten. Mit Wischen, Pfeilen oder Tasten geht es chronologisch durch alle
-// Einträge in items (die gerade gefilterte Liste des Zeitstrahls).
+// Einträge in items (die gerade gefilterte Liste des Zeitstrahls). Bei nur einem Eintrag ohne Blättern.
 export default function LearnSheet({ items, openId, onOpen, onClose }) {
   const index = items.findIndex((i) => i.id === openId);
   const item = items[index];
@@ -104,7 +104,7 @@ export default function LearnSheet({ items, openId, onOpen, onClose }) {
               </motion.div>
             </div>
 
-            <div className="flex flex-shrink-0 items-center justify-between border-t border-border px-3 pt-2"
+            {items.length > 1 && <div className="flex flex-shrink-0 items-center justify-between border-t border-border px-3 pt-2"
               style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}>
               <button onClick={() => go(-1)} disabled={index === 0} className="flex h-11 items-center gap-1 rounded-full px-4 text-sm font-medium text-foreground disabled:opacity-30">
                 <ChevronLeft className="h-5 w-5" /> Jünger
@@ -113,7 +113,7 @@ export default function LearnSheet({ items, openId, onOpen, onClose }) {
               <button onClick={() => go(1)} disabled={index === items.length - 1} className="flex h-11 items-center gap-1 rounded-full px-4 text-sm font-medium text-foreground disabled:opacity-30">
                 Älter <ChevronRight className="h-5 w-5" />
               </button>
-            </div>
+            </div>}
           </motion.div>
         </motion.div>
       )}

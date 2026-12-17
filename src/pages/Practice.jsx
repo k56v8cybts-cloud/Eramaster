@@ -4,6 +4,7 @@ import { ALL_CARDS, TRAINING_TOPICS, cardsForTopics } from '@/lib/trainingData';
 import { hardestCards, topicStats } from '@/lib/srs';
 import { useProgress } from '@/lib/progress';
 import { readJson, writeJson } from '@/lib/storage';
+import SubPage from '@/components/layout/SubPage';
 
 export const PRACTICE_TOPICS_KEY = 'geozeit_training_topics';
 const ALL_TOPIC_IDS = TRAINING_TOPICS.map((t) => t.id);
@@ -24,8 +25,8 @@ export default function Practice() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-md px-5 pb-10 pt-3">
+    <SubPage title="Üben" backTo="/mehr">
+      <div className="mx-auto max-w-md px-5 pb-10 pt-6">
         <section className="flex flex-col items-center text-center">
           <Ring solid={pct} started={cards.length ? (stats.solid + stats.learning) / stats.total : 0}>
             <span className="font-display text-5xl font-bold tabular-nums text-foreground">{stats.solid}</span>
@@ -66,7 +67,7 @@ export default function Practice() {
           </section>
         )}
       </div>
-    </div>
+    </SubPage>
   );
 }
 

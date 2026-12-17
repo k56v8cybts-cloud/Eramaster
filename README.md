@@ -8,8 +8,11 @@ Spielstände liegen im Browser; wer sich freiwillig mit Google anmeldet, hat sie
 
 | Bereich | Adresse | Code |
 | --- | --- | --- |
-| Spielen (Start) | `/`, `/spiel/…` | `src/pages/Play.jsx`, `PlacementGame.jsx`, `OlderThanGame.jsx` |
+| Start: vier Stufen, darunter weitere Spiele | `/`, `/spiel/…` | `src/pages/Play.jsx`, `PlacementGame.jsx`, `OlderThanGame.jsx`, Regeln in `src/lib/games.js` |
+| Mehr: Lernen und Profil | `/mehr` | `src/pages/More.jsx` |
+| Admin-Schalter (nur lokal): öffnet vorübergehend alles | `/` | `src/lib/admin.js`, `src/components/AdminSwitch.jsx` |
 | Entdecken | `/entdecken`, `/entdecken/…` je Stufe | `src/pages/Discover.jsx`, `DiscoverStage.jsx`, `src/components/timeline/` |
+| Einführung (erster Besuch) | `/einfuehrung` | `src/pages/Intro.jsx`, `src/components/DayClock.jsx`, `src/lib/introData.js` |
 | Üben | `/ueben` | `src/pages/Practice.jsx`, `PracticeRound.jsx` |
 | Profil, Einstellungen | `/profil`, `/einstellungen` | `src/pages/Profile.jsx`, `Settings.jsx` |
 
