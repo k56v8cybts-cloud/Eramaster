@@ -5,20 +5,21 @@ import { Button } from '@/components/ui/button';
 import { CREATURES } from '@/lib/creaturesData';
 
 // =====================================================================
-//  IMPRESSUMS-DATEN  –  hier die Platzhalter durch die echten Angaben
-//  ersetzen. Nur diese Werte müssen angepasst werden.
+//  IMPRESSUMS-DATEN: Nur diese Werte müssen angepasst werden.
+//  studio ist ein Projektname, Anbieter ist die Person (name).
 // =====================================================================
 export const IMPRINT = {
-  name: '[DEIN VOLLER NAME]',
-  street: '[STRASSE UND HAUSNUMMER]',
-  city: '[PLZ UND ORT]',
+  studio: 'Apomorph Studios',
+  name: 'Elias Ritter',
+  street: 'Rosenstr. 10',
+  city: '82049 Pullach im Isartal',
   country: 'Deutschland',
   email: 'elias@team-ritter.de',
   phone: '', // optional, z. B. '+49 …' – leer lassen, wenn nicht gewünscht
 };
 
 // Stand der Rechtstexte (bei Änderungen aktualisieren)
-const STAND = 'November 2026';
+const STAND = 'Dezember 2026';
 
 function Section({ title, children }) {
   return (
@@ -39,6 +40,7 @@ function Impressum() {
       <Section title="Diensteanbieter">
         <p>
           {IMPRINT.name}<br />
+          {IMPRINT.studio}<br />
           {IMPRINT.street}<br />
           {IMPRINT.city}<br />
           {IMPRINT.country}
@@ -59,7 +61,8 @@ function Impressum() {
       <Section title="Art des Angebots">
         <p>
           Äramaster ist ein privates, nicht-kommerzielles Lernprojekt zur
-          Erdgeschichte. Es dient ausschließlich Bildungs- und Hobbyzwecken.
+          Erdgeschichte. {IMPRINT.studio} ist der Name, unter dem {IMPRINT.name}{' '}
+          Lern-Apps veröffentlicht. Es dient ausschließlich Bildungs- und Hobbyzwecken.
         </p>
       </Section>
 
