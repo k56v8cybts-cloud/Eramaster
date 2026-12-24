@@ -2,13 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Clock, Settings } from 'lucide-react';
 import { useProgress } from '@/lib/progress';
-import { GAMES, totalStars } from '@/lib/games';
+import { MAX_STARS, totalStars } from '@/lib/games';
 import { BADGES, isEarned } from '@/lib/badges';
 import SubPage from '@/components/layout/SubPage';
 import RankStrip from '@/components/layout/RankStrip';
 import DailyGoal from '@/components/DailyGoal';
-
-const MAX_STARS = Object.keys(GAMES).length * 3;
 
 // Profil: Rang, Zahlen, Abzeichen. Einstellungen liegen hinter dem Zahnrad.
 export default function Profile() {

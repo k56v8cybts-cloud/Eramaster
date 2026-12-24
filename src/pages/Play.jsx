@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Flame, Menu, Star } from 'lucide-react';
+import { Menu, Star } from 'lucide-react';
 import { BONUS_GAMES, isEarned, PATH, totalStars } from '@/lib/games';
 import { bestStreak, getRuns, getStars, isDone } from '@/lib/runs';
 import { useProgress } from '@/lib/progress';
+import { useAuth } from '@/lib/AuthContext';
 import { introSeen } from '@/lib/introData';
 import { readJson, writeJson } from '@/lib/storage';
 import { ADMIN_AVAILABLE, isAdmin, setAdmin } from '@/lib/admin';
@@ -22,6 +23,7 @@ const ALL = [...PATH, ...BONUS_GAMES];
 
 export default function Play() {
   const { points } = useProgress(); // zeichnet auch nach einem Cloud-Abgleich neu
+  const { isAuthenticated, loading } = useAuth();
   const [seen, setSeen] = useState(() => readJson(SEEN_KEY, []));
   const [admin, setAdminOn] = useState(isAdmin);
   const listRef = useRef(null);
@@ -38,7 +40,10 @@ export default function Play() {
     return () => clearTimeout(timer);
   }, [unlocked, firstNew]);
 
-  if (points === 0 && !introSeen()) return <Navigate to="/einfuehrung" replace />; // erster Besuch
+  // Erster Besuch: Einführung. Wer angemeldet ist, sieht sie nicht mehr von selbst.
+  if (points === 0 && !introSeen() && !isAuthenticated) {
+    return loading ? <div className="bg-background" style={{ height: '100dvh' }} /> : <Navigate to="/einfuehrung" replace />;
+  }
 
   const isOpen = (id) => admin || id === PATH[0].id || getRuns(id).length > 0 || (isEarned(id) && seen.includes(id));
   const current = PATH.find((g) => isOpen(g.id) && !isDone(g.id));
@@ -84,16 +89,12 @@ export default function Play() {
             <ul className="mt-4 flex flex-col gap-3">
               {BONUS_GAMES.map((game) => {
                 const open = isOpen(game.id);
-                const done = isDone(game.id) && <Stars count={getStars(game.id)} size="h-5 w-5" />;
-                const streak = game.id === 'olderthan' && record > 0 && (
-                  <span className="flex items-center gap-1 text-base font-semibold tabular-nums text-accent" aria-label={`Rekord: ${record}`}>
-                    <Flame className="h-5 w-5" fill="currentColor" />{record}
-                  </span>
-                );
+                const played = game.id === 'olderthan' ? record > 0 : isDone(game.id);
+                const done = played && <Stars count={getStars(game.id)} size="h-5 w-5" />;
                 return (
                   <li key={game.id}>
-                    <GameCard game={game} open={open} lockedText={`Öffnet sich mit ${game.needs} Sternen`}
-                      trailing={open ? streak || done : <StarCount muted>{Math.min(collected, game.needs)}/{game.needs}</StarCount>} />
+                    <GameCard game={game.id === 'olderthan' && record > 0 ? { ...game, count: `Rekord: ${record}` } : game} open={open} lockedText={`Öffnet sich mit ${game.needs} Sternen`}
+                      trailing={open ? done : <StarCount muted>{Math.min(collected, game.needs)}/{game.needs}</StarCount>} />
                   </li>
                 );
               })}
@@ -124,7 +125,7 @@ function GameCard({ game, open, isCurrent, lockedText, trailing, explore }) {
         <div className="flex min-h-[52px] flex-col justify-center">
           <h3 className={`font-display text-xl font-bold leading-tight transition-colors duration-700 max-[359px]:text-lg ${open ? 'text-foreground' : 'text-muted-foreground'}`}>{title}</h3>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm leading-snug text-muted-foreground">{open ? count : lockedText}</p>
+            <p className="min-w-0 text-sm leading-snug text-muted-foreground">{open ? count : lockedText}</p>
             <span className="flex-shrink-0">{trailing}</span>
           </div>
         </div>

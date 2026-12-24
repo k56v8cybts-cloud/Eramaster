@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { GAMES, isEarned, isNearMiss, isUnlocked, nextOnPath, openBonusGames, PATH } from '@/lib/games';
-import { shuffle } from '@/lib/geoUtils';
+import { Skull } from 'lucide-react';
+import { answerSpan, coarseLevel, GAMES, isEarned, isNearMiss, isUnlocked, nextOnPath, openBonusGames, PATH } from '@/lib/games';
+import { getById, shuffle } from '@/lib/geoUtils';
 import { DISCOVER_ITEMS } from '@/lib/timelineItems';
-import { isDone, saveRun, starsForErrors } from '@/lib/runs';
+import { isDone, saveRun, starsForRun } from '@/lib/runs';
 import { addPoints, POINTS } from '@/lib/progress';
 import { recordAnswer } from '@/lib/srs';
 import { useTimeScale } from '@/lib/timeScale';
@@ -12,17 +13,16 @@ import GameHeader from '@/components/game/GameHeader';
 import FeedbackBar from '@/components/game/FeedbackBar';
 import ResultScreen from '@/components/game/ResultScreen';
 import StrataBoard from '@/components/game/StrataBoard';
-import UnitsBoard from '@/components/game/UnitsBoard';
-import ExtinctionsBoard from '@/components/game/ExtinctionsBoard';
+import UnitsBoard, { UnitsHeader } from '@/components/game/UnitsBoard';
 import ScaleSwitch from '@/components/timeline/ScaleSwitch';
 import { BoardMiniMap } from '@/components/timeline/ScaleParts';
 import LearnSheet from '@/components/timeline/LearnSheet';
 import Stars from '@/components/Stars';
 import Unlocked from '@/components/game/Unlocked';
 
-const BOARDS = { strata: StrataBoard, units: UnitsBoard, extinctions: ExtinctionsBoard };
+const BOARDS = { strata: StrataBoard, units: UnitsBoard };
 const CORRECT_MS = 900;
-const MISTAKE_BAR_PX = 160; // so viel verdeckt die Meldung nach einem Fehler
+const MISTAKE_BAR_PX = 180; // so viel verdeckt die Meldung nach einem Fehler
 
 // Nach einem Fehler: das richtige Feld in die Mitte holen, zusammen mit dem getippten, wenn beide passen
 function showTiles(board, rightId, pickedId) {
@@ -50,10 +50,12 @@ function Round({ game, onReplay }) {
   const [queue, setQueue] = useState(() => shuffle(tasks).map((task) => ({ task, retry: false })));
   const [solved, setSolved] = useState({}); // Feld-id → gelöste Aufgaben
   const [errors, setErrors] = useState(0);
+  const [coarse, setCoarse] = useState(0); // Aufgaben, die beim ersten Mal nur grob richtig waren
   const [combo, setCombo] = useState(0);
   const [points, setPoints] = useState(0);
   const [feedback, setFeedback] = useState(null); // { key, ok, tiles: { id: 'correct'|'wrong' }, … }
   const [missed, setMissed] = useState(0);
+  const [extinctionMissed, setExtinctionMissed] = useState(false); // für das Abzeichen „Big-Five-Kenner"
   const [done, setDone] = useState(false);
   const [before] = useState(() => ({ done: isDone(game.id), bonus: openBonusGames() })); // Stand vor dieser Runde
   const [counts] = useState(() => isEarned(game.id)); // nur per Admin-Schalter offen: Runde zählt nicht
@@ -72,12 +74,12 @@ function Round({ game, onReplay }) {
   const leave = () => navigate('/');
 
   // Infotafel zu einem Feld des Spielfelds
-  const openInfo = (tileId) => { if (!feedback?.ok) setInfoId(`${game.board === 'extinctions' ? 'bigfive' : 'unit'}:${tileId}`); };
+  const openInfo = (tileId) => { if (!feedback?.ok) setInfoId(`unit:${tileId}`); };
 
   const pick = (tileId) => {
     if (locked.current || !task) return;
     locked.current = true;
-    const key = `${task.id}-${errors}-${solvedCount}`;
+    const key = `${task.id}-${Date.now()}`;
 
     if (task.answers.includes(tileId)) {
       const gained = !counts ? 0 : retry ? POINTS.retry : POINTS.right;
@@ -92,15 +94,35 @@ function Round({ game, onReplay }) {
         const rest = queue.slice(1);
         setQueue(rest);
         if (rest.length === 0) {
-          if (counts) saveRun(game.id, { errors, total: tasks.length, elapsed: Date.now() - startedAt.current });
+          if (counts) {
+            const bigFive = tasks.some((t) => t.extinction) && !extinctionMissed;
+            saveRun(game.id, { errors, total: tasks.length, elapsed: Date.now() - startedAt.current, ...(coarse > 0 && { coarse }), ...(bigFive && { bigFive }) });
+          }
           setDone(true);
         }
       }, CORRECT_MS);
       return;
     }
 
+    // Ära oder Äon stimmt: ein paar Punkte und die genaue Lösung, später kommt die Frage noch einmal.
+    // Beim zweiten Mal gibt es dafür nichts mehr, sonst ließen sich endlos Punkte sammeln.
+    const level = game.board === 'units' && coarseLevel(task, tileId);
+    if (level) {
+      const gained = counts && !retry ? POINTS[level] : 0;
+      if (gained) addPoints(gained);
+      setPoints((p) => p + gained);
+      if (!retry) setCoarse((c) => c + 1);
+      if (task.extinction) setExtinctionMissed(true);
+      const tiles = { [tileId]: 'coarse' };
+      task.answers.forEach((id) => { tiles[id] = 'correct'; });
+      setFeedback({ key, ok: false, coarse: true, tiles, title: `${getById(tileId).name} stimmt`, subtitle: <>Genauer: <strong>{answerSpan(task.answers)}</strong></>, points: gained });
+      requestAnimationFrame(() => showTiles(boardRef.current, task.answers[0], tileId));
+      return;
+    }
+
     setErrors((e) => e + 1);
     setCombo(0);
+    if (task.extinction) setExtinctionMissed(true);
     if (!retry && counts) {
       recordAnswer(task.cardId, false); // landet im Karteikasten unter „Üben"
       setMissed((m) => m + 1);
@@ -111,7 +133,7 @@ function Round({ game, onReplay }) {
     requestAnimationFrame(() => showTiles(boardRef.current, task.answers[0], tileId));
   };
 
-  // Nach einem Fehler kommt die Aufgabe ein paar Fragen später noch einmal
+  // Nach einem Fehler oder einer groben Antwort kommt die Aufgabe ein paar Fragen später noch einmal
   const continueAfterMistake = () => {
     const rest = queue.slice(1);
     rest.splice(Math.min(rest.length, 2 + Math.floor(Math.random() * 3)), 0, { task, retry: true });
@@ -121,10 +143,10 @@ function Round({ game, onReplay }) {
   };
 
   if (done) {
-    const stars = starsForErrors(errors);
+    const stars = starsForRun({ errors });
     const next = nextOnPath(game.id);
     const firstTime = onPath && !before.done;
-    const result = stars === 3 ? `${tasks.length} von ${tasks.length} richtig` : `${errors} Fehler bei ${tasks.length} Aufgaben`;
+    const result = stars === 3 && coarse === 0 ? `${tasks.length} von ${tasks.length} richtig` : `${errors} Fehler${coarse > 0 ? ` und ${coarse}-mal nur grob` : ''} bei ${tasks.length} Aufgaben`;
     const unlocks = next && firstTime;
     const bonus = openBonusGames().filter((g) => !before.bonus.includes(g)); // neu durch die Sterne dieser Runde
     const canAdvance = next && (unlocks || stars === 3);
@@ -150,7 +172,7 @@ function Round({ game, onReplay }) {
   return (
     <div className="flex flex-col bg-background" style={{ height: '100dvh' }}>
       <GameHeader progress={solvedCount / tasks.length} combo={onPath ? 0 : combo} onClose={leave}>
-        <Stars count={starsForErrors(errors)} size="h-5 w-5" />
+        <Stars count={starsForRun({ errors })} size="h-5 w-5" />
         <ScaleSwitch on={relative} onChange={setRelative} />
       </GameHeader>
 
@@ -161,19 +183,23 @@ function Round({ game, onReplay }) {
             {task.image && (
               <img src={task.image} alt="" className="h-20 w-28 flex-shrink-0 rounded-2xl bg-muted object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             )}
+            {task.extinction && (
+              <span className="flex h-20 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C1443B] text-white"><Skull className="h-9 w-9" /></span>
+            )}
             <div className="min-w-0">
-              <p className="text-sm text-muted-foreground">{game.prompt}</p>
-              <p className="font-display text-2xl font-bold leading-tight text-foreground">{task.title}</p>
+              <p className="text-sm text-muted-foreground">{task.prompt || game.prompt}</p>
+              <p lang="de" className="hyphens-auto break-words font-display text-2xl font-bold leading-tight text-foreground">{task.title}</p>
               {task.hint && <p className="text-sm text-muted-foreground">{task.hint}</p>}
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
+      {game.board === 'units' && <UnitsHeader coarse={game.coarse} retry={retry} />}
       <div className="relative mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-hidden">
         <div ref={boardRef} className="hide-scrollbar h-full overflow-y-auto"
           style={{ paddingBottom: feedback && !feedback.ok ? MISTAKE_BAR_PX : 0 }}>
-          <Board tasks={tasks} columns={game.columns} solved={solved} feedback={feedback} onPick={pick} onInfo={openInfo} px={px} />
+          <Board tasks={tasks} columns={game.columns} coarse={game.coarse} solved={solved} feedback={feedback} onPick={pick} onInfo={openInfo} px={px} />
         </div>
         <BoardMiniMap scrollRef={boardRef} px={px} />
       </div>

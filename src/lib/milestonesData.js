@@ -3,6 +3,7 @@
 // ma_from / ma_to: for range events (displayed as bars)
 // category: thematic grouping for color
 // unit: optional fixed geological unit, for dates that sit right on a boundary (the Cambrian starts at 538.8 Ma)
+// also: further units that count as correct next to a fixed unit
 
 export const MILESTONES = [
   // Origin of Life
@@ -38,7 +39,7 @@ export const MILESTONES = [
   // Cambrian
   { id: 'augen', name: 'Komplexe Augen', shortName: 'Komplexe Augen', ma: 540, unit: 'cambrian', category: 'cambrian', fact: 'Facettenaugen und Linsenaugen entstanden – sehen wurde zum evolutionären Wettbewerbsvorteil.' },
   { id: 'kambrexp', name: 'Kambrische Explosion', shortName: 'Kambrische Explosion', ma: 541, unit: 'cambrian', category: 'cambrian', fact: 'In kurzer Zeit entstanden fast alle bekannten Tierstämme – einer der bedeutendsten Einschnitte der Evolutionsgeschichte.' },
-  { id: 'bilaterie', name: 'Bilaterale Symmetrie', shortName: 'Bilat. Symmetrie', ma: 540, unit: 'cambrian', category: 'cambrian', fact: 'Körper mit Vorder- und Rückseite entstanden – Grundlage aller komplexen Tiere einschließlich des Menschen.' },
+  { id: 'bilaterie', name: 'Bilaterale Symmetrie', shortName: 'Bilat. Symmetrie', ma: 540, unit: 'cambrian', also: ['ediacaran'], category: 'cambrian', fact: 'Körper mit Vorder- und Rückseite entstanden – Grundlage aller komplexen Tiere einschließlich des Menschen.' },
   { id: 'exoskelette', name: 'Exoskelette', shortName: 'Exoskelette', ma: 540, unit: 'cambrian', category: 'cambrian', fact: 'Außenskelette aus Chitin oder Kalk boten Schutz und Ansatzpunkte für Muskeln.' },
 
   // Vertebrates
@@ -56,7 +57,7 @@ export const MILESTONES = [
   { id: 'erste_boeden', name: 'Erste Böden', shortName: 'Erste Böden', ma_from: 450, ma_to: 400, category: 'land', fact: 'Verwitterung durch Pflanzen und Tiere bildete erste echte Böden – ein Ökosystem entstand.' },
   { id: 'tetrapoden', name: 'Tetrapoden', shortName: 'Tetrapoden', ma: 370, category: 'land', fact: 'Vierbeiner entstanden – der Übergang vom Wasser zum Land war vollzogen.' },
   { id: 'gliedmassen', name: 'Gliedmaßen mit Zehen', shortName: 'Zehen', ma: 370, category: 'land', fact: 'Finger und Zehen entstanden aus Flossen – ursprünglich für aquatisches Leben, dann für die Fortbewegung an Land.' },
-  { id: 'lungenatmung', name: 'Lungenatmung', shortName: 'Lungenatmung', ma_from: 419, ma_to: 359, category: 'land', fact: 'Lungen entwickelten sich aus Schwimmblasen – und ermöglichten das Überleben außerhalb des Wassers.' },
+  { id: 'lungenatmung', name: 'Lungenatmung', shortName: 'Lungenatmung', ma_from: 419, ma_to: 359, category: 'land', fact: 'Schon frühe Knochenfische hatten Lungen. Aus ihnen entwickelte sich später die Schwimmblase. Lungen machten das Leben außerhalb des Wassers möglich.' },
 
   // Amniotes
   { id: 'amniot_ei', name: 'Amniotisches Ei', shortName: 'Amniotisches Ei', ma: 320, category: 'amniotes', fact: 'Das wasserundurchlässige Ei ermöglichte Fortpflanzung vollständig an Land – ein Befreiungsschlag vom Wasser.' },
@@ -85,8 +86,8 @@ export const MILESTONES = [
 
   // Mammals
   { id: 'erste_saeuger', name: 'Erste Säuger', shortName: 'Erste Säuger', ma: 220, category: 'mammals', fact: 'Kleine, nachtaktive Säugetiere entstanden – zunächst im Schatten der Dinosaurier.' },
-  { id: 'saeuger_radiation', name: 'Säuger-Radiation', shortName: 'Säuger-Radiation', ma: 66, category: 'mammals', fact: 'Nach dem K-Pg-Massenaussterben besetzten Säugetiere alle frei gewordenen Nischen.' },
-  { id: 'vogelgruppen', name: 'Moderne Vogelgruppen', shortName: 'Mod. Vogelgruppen', ma_from: 66, ma_to: 50, category: 'birds', fact: 'Nach dem Ende der Dinosaurier diversifizierten sich die modernen Vogelgruppen explosionsartig.' },
+  { id: 'saeuger_radiation', name: 'Säuger-Radiation', shortName: 'Säuger-Radiation', ma: 66, unit: 'paleogene', category: 'mammals', fact: 'Nach dem K-Pg-Massenaussterben besetzten Säugetiere alle frei gewordenen Nischen.' },
+  { id: 'vogelgruppen', name: 'Moderne Vogelgruppen', shortName: 'Mod. Vogelgruppen', ma_from: 66, ma_to: 50, unit: 'paleogene', category: 'birds', fact: 'Nach dem Ende der Dinosaurier diversifizierten sich die modernen Vogelgruppen explosionsartig.' },
 ];
 
 export const CATEGORY_COLORS = {

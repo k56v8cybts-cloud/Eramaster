@@ -77,13 +77,20 @@ export default function LearnSheet({ items, openId, onOpen, onClose }) {
 
                 {item.image && (
                   <figure className="mt-4">
-                    <img src={item.image} alt={item.title} draggable={false} className="max-h-60 w-full rounded-2xl bg-muted object-contain"
+                    <img src={item.image} alt={item.title} draggable={false} className={`max-h-60 w-full rounded-2xl object-contain ${item.impact ? 'bg-white' : 'bg-muted'}`}
                       onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }} />
                     <figcaption className="mt-1 text-[11px] text-muted-foreground">Bild: {item.imageCredit}</figcaption>
                   </figure>
                 )}
 
-                <p className="mt-4 text-base leading-relaxed text-foreground">{item.text}</p>
+                {item.impact && <h3 className="mt-4 font-display text-lg font-bold text-foreground">{item.topic === 'creatures' ? 'Was war das?' : 'Was geschah?'}</h3>}
+                <p className={`${item.impact ? 'mt-1' : 'mt-4'} text-base leading-relaxed text-foreground`}>{item.text}</p>
+                {item.impact && (
+                  <>
+                    <h3 className="mt-4 font-display text-lg font-bold text-foreground">Welchen Einfluss hatte es?</h3>
+                    <p className="mt-1 text-base leading-relaxed text-foreground">{item.impact}</p>
+                  </>
+                )}
 
                 {item.unit && (
                   <>

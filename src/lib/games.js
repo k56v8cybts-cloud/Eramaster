@@ -1,14 +1,15 @@
 // Die Zuordnungsspiele. Alle laufen über dieselbe Spielseite (pages/PlacementGame.jsx);
 // hier steht nur, was sie unterscheidet.
 //
-// Spiel:   { id, title, count, prompt, board, columns?, buildItems }
+// Spiel:   { id, title, count, prompt, board, columns?, coarse?, buildItems }
 //   board: 'strata' = Schichten ohne Namen (columns: je Ebene 'label' oder 'target')
-//          'units'  = beschriftete Einheiten   'extinctions' = fünf markierte Stellen
-// Aufgabe: { id, title, hint?, image?, answers: [Feld-id], answerLabel, cardId }
-//   answers[0] ist das Feld, das answerLabel nennt; weitere Felder zählen auch als richtig
+//          'units'  = beschriftete Einheiten; coarse: Ebenen, die als grobe Antwort zählen
+//            (Lebewesen ohne Äon, denn dort liegen alle Lösungen im Phanerozoikum)
+// Aufgabe: { id, title, prompt?, hint?, image?, extinction?, answers: [Feld-id], answerLabel, cardId }
+//   answers[0] ist das wichtigste Feld (dorthin scrollt das Spiel); weitere Felder zählen auch als richtig
 //   cardId verweist auf die Übungskarte (trainingData.js): Fehler landen im Karteikasten.
 
-import { Dna, Footprints, Hourglass, Skull } from 'lucide-react';
+import { Dna, Footprints, Hourglass } from 'lucide-react';
 import { getByLevel, getById, LEAF_ROWS, LEVEL_LABEL } from './geoUtils';
 import { ago } from './format';
 import { CREATURES } from './creaturesData';
@@ -32,20 +33,31 @@ const levelTasks = (...levels) => () => levels.flatMap(getByLevel).map((u) => ({
 const unitsBetween = (from, to) => LEAF_ROWS.map((r) => r.unit)
   .filter((u) => from >= u.end_ma && to <= u.start_ma).map((u) => u.id);
 
+// Name der richtigen Lösung: eine Einheit oder die Spanne „Kambrium bis Perm"
+export function answerSpan(ids) {
+  const units = ids.map(getById).sort((a, b) => b.start_ma - a.start_ma);
+  return units.length === 1 ? units[0].name : `${units[0].name} bis ${units[units.length - 1].name}`;
+}
+
+// Mit fester Zuordnung (unit) zählt nur diese, sonst jede Einheit im Zeitraum
 export const milestoneAnswers = (m) => Array.from(new Set([
   milestoneUnitId(m),
-  ...unitsBetween(m.ma ?? m.ma_from, m.ma ?? m.ma_to),
+  ...(m.unit ? m.also || [] : unitsBetween(m.ma ?? m.ma_from, m.ma ?? m.ma_to)),
+]));
+
+// Jede Periode, in der es nachgewiesen ist, zählt als richtig
+export const creatureAnswers = (c) => Array.from(new Set([
+  c.period,
+  ...LEAF_ROWS.map((r) => r.unit).filter((u) => c.start_ma > u.end_ma && c.end_ma < u.start_ma).map((u) => u.id),
 ]));
 
 const creatureTasks = () => CREATURES.map((c) => ({
   id: c.id,
-  title: c.name,
+  title: c.name.split(' (')[0],
+  hint: c.name.match(/\((.+)\)/)?.[1], // wissenschaftlicher Name
   image: c.image,
-  answers: Array.from(new Set([
-    c.period,
-    ...LEAF_ROWS.map((r) => r.unit).filter((u) => c.start_ma > u.end_ma && c.end_ma < u.start_ma).map((u) => u.id),
-  ])),
-  answerLabel: c.periodName,
+  answers: creatureAnswers(c),
+  answerLabel: answerSpan(creatureAnswers(c)),
   cardId: `creature:${c.id}`,
 }));
 
@@ -53,25 +65,34 @@ const milestoneTasks = () => MILESTONES.map((m) => ({
   id: m.id,
   title: m.name,
   answers: milestoneAnswers(m),
-  answerLabel: getById(milestoneUnitId(m)).name,
+  answerLabel: answerSpan(milestoneAnswers(m)),
   cardId: `ms:${m.id}`,
 }));
 
+// Gefragt wird nur nach der Nummer, denn der Name verrät die Lösung. Richtig ist allein die
+// Periode, in der das Aussterben liegt, nicht die folgende.
 const extinctionTasks = () => BIG_FIVE_ITEMS.map((e) => ({
   id: e.id,
-  title: e.fullName,
-  hint: e.label,
-  answers: [e.id],
-  answerLabel: ago(e.ma),
+  title: `${e.number}. Massen\u00adaussterben`,
+  prompt: 'Wann geschah das …',
+  extinction: true,
+  answers: [e.period],
+  answerLabel: `${getById(e.period).name}: ${e.fullName}, ${ago(e.ma)}`,
   cardId: `bf:${e.id}`,
 }));
 
+// Grobe Antwort: Ära oder Äon, in der eine richtige Einheit liegt ('era' | 'eon' | null)
+export function coarseLevel(task, fieldId) {
+  if (task.answers.includes(fieldId)) return null;
+  const rows = LEAF_ROWS.filter((r) => task.answers.includes(r.unit.id));
+  return ['era', 'eon'].find((level) => rows.some((r) => r[level]?.id === fieldId)) || null;
+}
+
 // Lag der Tipp direkt neben einem richtigen Feld? In 'strata' zählen nur Nachbarn derselben Ebene.
 export function isNearMiss(board, task, fieldId) {
-  const fields = board === 'extinctions' ? BIG_FIVE_ITEMS
-    : board === 'units' ? LEAF_ROWS.map((r) => r.unit)
-      : getByLevel(getById(fieldId).level);
+  const fields = board === 'units' ? LEAF_ROWS.map((r) => r.unit) : getByLevel(getById(fieldId).level);
   const at = (id) => fields.findIndex((f) => f.id === id);
+  if (at(fieldId) === -1) return false;
   return task.answers.some((id) => at(id) !== -1 && Math.abs(at(id) - at(fieldId)) === 1);
 }
 
@@ -84,18 +105,19 @@ export const PATH = [
 ];
 
 // Weitere Spiele: öffnen sich mit genug Sternen (needs) aus allen Spielen zusammen.
-// „Was ist älter?" hat eine eigene Spielseite (path) und eine Serie statt Sternen.
+// „Was ist älter?" hat eine eigene Spielseite (path); die Sterne gibt es dort für die Serie.
 export const BONUS_GAMES = [
-  { id: 'olderthan', path: '/spiel/aelter', title: 'Was ist älter?', count: 'Wie lang wird deine Serie?', needs: 2, icon: Hourglass, color: '#D97706' },
-  { id: 'bigfive', title: 'Massenaussterben', count: 'Die großen Fünf', needs: 4, icon: Skull, color: '#C1443B', prompt: 'Wo auf dem Zeitstrahl?', board: 'extinctions', buildItems: extinctionTasks },
-  { id: 'creatures', title: 'Lebewesen', count: '20 Urzeitwesen', needs: 6, icon: Footprints, color: '#2A9D8F', prompt: 'Wann lebte …', board: 'units', buildItems: creatureTasks },
-  { id: 'milestones', title: 'Meilensteine', count: '49 Schritte der Evolution', needs: 8, icon: Dna, color: '#7C5CD6', prompt: 'Wann geschah …', board: 'units', buildItems: milestoneTasks },
+  { id: 'olderthan', path: '/spiel/aelter', title: 'Was ist älter?', count: 'Sterne für 5, 10 und 20 in Folge', needs: 2, icon: Hourglass, color: '#D97706' },
+  { id: 'creatures', title: 'Lebewesen', count: 'Und die 5 Massen\u00adaussterben', needs: 4, icon: Footprints, color: '#2A9D8F', prompt: 'Wann lebte …', board: 'units', coarse: ['era'], buildItems: () => [...creatureTasks(), ...extinctionTasks()] },
+  { id: 'milestones', title: 'Meilensteine', count: '49 Schritte der Evolution', needs: 6, icon: Dna, color: '#7C5CD6', prompt: 'Wann geschah …', board: 'units', coarse: ['eon', 'era'], buildItems: milestoneTasks },
 ];
 
 // Alle Zuordnungsspiele mit Sternen
 export const GAMES = Object.fromEntries([...PATH, ...BONUS_GAMES].filter((g) => g.board).map((g) => [g.id, g]));
 
-export const totalStars = () => Object.keys(GAMES).reduce((sum, id) => sum + getStars(id), 0);
+const STAR_GAMES = [...PATH, ...BONUS_GAMES].map((g) => g.id);
+export const MAX_STARS = STAR_GAMES.length * 3;
+export const totalStars = () => STAR_GAMES.reduce((sum, id) => sum + getStars(id), 0);
 
 // Nächste Stufe auf dem Weg (null = Ende oder kein Teil des Wegs)
 export function nextOnPath(gameId) {

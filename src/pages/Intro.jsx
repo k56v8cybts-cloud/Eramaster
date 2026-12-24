@@ -1,21 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { animate, motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cloud } from 'lucide-react';
 import { contrastColor, getByLevel } from '@/lib/geoUtils';
 import { ago } from '@/lib/format';
-import { isUnlocked, PATH } from '@/lib/games';
-import { agoText, clockText, eonAt, eventAt, EVENTS, gapText, HOUR, markIntroSeen, MINUTE, QUESTIONS, rateGuess, secondsAt, verdict, yearsText } from '@/lib/introData';
+import { BONUS_GAMES, isUnlocked, PATH } from '@/lib/games';
+import { useAuth } from '@/lib/AuthContext';
+import { getProgress } from '@/lib/progress';
+import { agoText, clockText, eonAt, eventAt, EVENTS, gapText, guessLabel, HOUR, markIntroSeen, MINUTE, QUESTIONS, rateGuess, secondsAt, verdict, yearsText } from '@/lib/introData';
+import GoogleSignIn from '@/components/GoogleSignIn';
+import LegalContent from '@/components/LegalContent';
 import DayClock from '@/components/DayClock';
 import StageCore from '@/components/StageCore';
 
 // Einführung als kleiner Eignungstest: Die Erdgeschichte dauert einen Tag. Dreimal schätzt man
 // eine Uhrzeit, danach ist der Zeiger frei drehbar und zeigt die wichtigsten Ereignisse.
-// Schritte: Start → je Frage schätzen und auflösen → Erkunden → Ergebnis mit Empfehlung.
+// Schritte: Start → je Frage schätzen und auflösen → Erkunden → Ergebnis mit Empfehlung → Anmelden
+// (entfällt, wenn man schon angemeldet ist).
 
 const NIGHT = '#10141d';
 const EXTINCTION = '#2b0f16';
-const STEPS = ['start', ...QUESTIONS.map((q) => q.id), 'explore', 'result'];
+const STEPS = ['start', ...QUESTIONS.map((q) => q.id), 'explore', 'result', 'signin'];
 const EONS = getByLevel('eon');
 const eonOf = (time) => EONS.find((e) => time >= secondsAt(e.start_ma) && time <= secondsAt(e.end_ma));
 const eonColor = (time) => eonOf(time).color;
@@ -41,7 +46,9 @@ function useHand() {
 
 export default function Intro() {
   const navigate = useNavigate();
-  const backTo = useLocation().state?.from || '/';
+  const from = useLocation().state?.from; // gesetzt, wenn die Einführung noch einmal geöffnet wurde
+  const { isAuthenticated, syncing } = useAuth();
+  const [target, setTarget] = useState('/'); // wohin es nach dem Anmelden geht
   const [step, setStep] = useState(0);
   const [guesses, setGuesses] = useState({}); // Frage-id → eingeloggte Zeit
   const [moved, setMoved] = useState(false);
@@ -60,6 +67,21 @@ export default function Intro() {
   const ink = contrastColor(color);
 
   const leave = (to) => { markIntroSeen(); navigate(to, { replace: true }); };
+  const toSignIn = (to) => {
+    if (isAuthenticated) { leave(to); return; }
+    setTarget(to);
+    setStep(STEPS.indexOf('signin'));
+  };
+  const skip = () => (from ? leave(from) : toSignIn('/'));
+
+  // Angemeldet und abgeglichen: weiter. Wer schon Fortschritt im Konto hat, landet auf der Startseite.
+  const signedIn = stepId === 'signin' && isAuthenticated && !syncing;
+  useEffect(() => {
+    if (!signedIn) return;
+    markIntroSeen();
+    navigate(getProgress().points > 0 ? '/' : target, { replace: true });
+  }, [signedIn, target, navigate]);
+
   const next = () => {
     setStep(step + 1);
     setMoved(false);
@@ -72,17 +94,20 @@ export default function Intro() {
       : exploring ? { label: 'Zum Ergebnis', onClick: next }
         : { label: 'Weiter', onClick: next };
 
+  const steps = isAuthenticated && stepId !== 'signin' ? STEPS.slice(0, -1) : STEPS;
+  const last = stepId === 'result' || stepId === 'signin';
+
   return (
     <div className="overflow-hidden transition-colors duration-500" style={{ height: '100dvh', backgroundColor: color, color: ink }}>
       <div className="pt-safe mx-auto flex h-full max-w-md flex-col">
         <div className="flex h-12 flex-shrink-0 items-center gap-3 pl-5 pr-2">
-          <div className="flex flex-1 gap-1" role="progressbar" aria-label="Fortschritt der Einführung" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
-            {STEPS.map((id, i) => <span key={id} className={`h-1 flex-1 rounded-full bg-current transition-opacity duration-300 ${i <= step ? 'opacity-90' : 'opacity-25'}`} />)}
+          <div className="flex flex-1 gap-1" role="progressbar" aria-label="Fortschritt der Einführung" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>
+            {steps.map((id, i) => <span key={id} className={`h-1 flex-1 rounded-full bg-current transition-opacity duration-300 ${i <= step ? 'opacity-90' : 'opacity-25'}`} />)}
           </div>
-          <button type="button" onClick={() => leave(backTo)} className={`h-11 px-3 text-sm font-medium ${stepId === 'result' ? 'invisible' : ''}`}>Überspringen</button>
+          <button type="button" onClick={skip} className={`h-11 px-3 text-sm font-medium ${last ? 'invisible' : ''}`}>Überspringen</button>
         </div>
 
-        {stepId === 'result' ? <Result guesses={guesses} onLeave={leave} /> : (
+        {stepId === 'signin' ? <SignIn onSkip={() => leave(target)} /> : stepId === 'result' ? <Result guesses={guesses} onNext={toSignIn} /> : (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-6">
               <div className={`flex min-h-full flex-col items-center py-2 text-center ${stepId === 'start' ? 'justify-center' : '[@media(min-height:700px)]:justify-center'}`}>
@@ -157,15 +182,13 @@ function Answer({ question, guess }) {
   const gap = Math.abs(guess - question.at);
   const exact = question.precision === 'ms';
   const spotOn = !exact && Math.round(gap / MINUTE) === 0;
-  const rating = rateGuess(question, guess);
+  const label = guessLabel(question, guess);
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.5 }}>
-      <p className="font-display text-2xl font-bold leading-tight">{spotOn ? 'Auf die Minute genau!' : ['Überraschung!', 'Knapp!', 'Volltreffer!'][rating]}</p>
-      {!spotOn && (
-        <p className="mx-auto mt-1 max-w-sm text-base font-medium leading-snug [text-wrap:balance]">
-          Du lagst {rating > 0 ? 'nur ' : ''}{gapText(gap, exact)} daneben, also {yearsText(gap)}.
-        </p>
-      )}
+      <p className="font-display text-2xl font-bold leading-tight">{label.title}</p>
+      <p className="mx-auto mt-1 max-w-sm text-base font-medium leading-snug [text-wrap:balance]">
+        {spotOn ? 'Auf die Minute genau!' : <>Du lagst {label.good ? 'nur ' : ''}{gapText(gap, exact)} daneben, bzw. {yearsText(gap)}.</>}
+      </p>
       <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed [@media(max-height:700px)]:mt-2 [@media(max-height:700px)]:text-sm [@media(max-height:700px)]:leading-snug">
         <strong>Wir befinden uns im {eonAt(question.ma).name}, {agoText(question.ma)}.</strong> {question.fact}
       </p>
@@ -214,7 +237,9 @@ function StepButtons({ time, onGo }) {
   ));
 }
 
-function Result({ guesses, onLeave }) {
+const SHORT_TITLE = { expert: 'Experte' };
+
+function Result({ guesses, onNext }) {
   const { text, to, label } = verdict(QUESTIONS.reduce((s, q) => s + rateGuess(q, guesses[q.id]), 0));
   return (
     <>
@@ -222,33 +247,59 @@ function Result({ guesses, onLeave }) {
         <div className="flex min-h-full flex-col justify-center py-4">
           <h1 className="font-display text-[28px] font-bold leading-tight">Dein Zeitgefühl</h1>
           <p className="mt-2 text-base leading-relaxed">{text}</p>
-          <p className="mt-5 text-sm text-white/70">So weit lagst du daneben</p>
-          <dl className="mt-2 divide-y divide-white/10 rounded-3xl bg-white/[0.07] px-5 py-1">
-            {QUESTIONS.map((q) => (
-              <div key={q.id} className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-[15px] font-medium">{q.short}</dt>
-                <dd className={`text-right text-sm tabular-nums ${rateGuess(q, guesses[q.id]) > 0 ? 'text-amber-400' : 'text-white/60'}`}>
-                  {gapText(Math.abs(guesses[q.id] - q.at), q.precision === 'ms')}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <p className="mt-3 text-base leading-relaxed">Lerne Schritt für Schritt die verschiedenen Erdzeitalter kennen und was darin geschah.</p>
           <h2 className="mt-8 font-display text-xl font-bold">Dein Weg</h2>
           <p className="mt-1 text-sm text-white/70">Jede geschaffte Stufe schaltet die nächste frei.</p>
-          <ol className="dark mt-4 grid grid-cols-4 gap-3">
-            {PATH.map((stage) => (
-              <li key={stage.id} className="flex flex-col items-center gap-2">
-                <StageCore stageId={stage.id} locked={!isUnlocked(stage.id)} className="h-20 w-full" />
-                <span className={`text-xs font-medium ${isUnlocked(stage.id) ? '' : 'text-white/60'}`}>{stage.id === 'expert' ? 'Experte' : stage.title}</span>
-              </li>
-            ))}
-          </ol>
+          <GameRow games={PATH} className="mt-3" />
+          <GameRow games={BONUS_GAMES} className="mt-5" />
         </div>
       </div>
-      <div className="flex-shrink-0 px-6 pt-2 text-center" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}>
-        <button type="button" onClick={() => onLeave(to)} className="h-14 w-full rounded-2xl bg-white text-base font-semibold text-[#10141d]">{label}</button>
-        <button type="button" onClick={() => onLeave('/')} className="mt-1 h-11 w-full text-sm font-medium text-white/80">Zur Übersicht</button>
-      </div>
+      <Footer>
+        <button type="button" onClick={() => onNext(to)} className="h-14 w-full rounded-2xl bg-white text-base font-semibold text-[#10141d]">{label}</button>
+        <button type="button" onClick={() => onNext('/')} className="mt-1 h-11 w-full text-sm font-medium text-white/80">Zur Übersicht</button>
+      </Footer>
     </>
+  );
+}
+
+function GameRow({ games, className }) {
+  return (
+    <ol className={`dark grid gap-3 ${games.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} ${className}`}>
+      {games.map((game) => (
+        <li key={game.id} className="flex min-w-0 flex-col items-center gap-2">
+          <StageCore stageId={game.id} locked={!isUnlocked(game.id)} className="h-20 w-full" />
+          <span className={`max-w-full text-center text-xs font-medium leading-tight ${isUnlocked(game.id) ? '' : 'text-white/60'}`}>{SHORT_TITLE[game.id] || game.title}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function SignIn({ onSkip }) {
+  const [legalPage, setLegalPage] = useState(null);
+  return (
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6">
+        <div className="flex min-h-full flex-col items-center justify-center py-4 text-center">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10"><Cloud className="h-10 w-10" strokeWidth={1.5} /></span>
+          <h1 className="mt-6 font-display text-[28px] font-bold leading-tight">Sichere deinen Fortschritt</h1>
+          <p className="mt-3 max-w-sm text-base leading-relaxed">
+            Mit einem Konto bleiben deine Punkte und Sterne erhalten, auf allen deinen Geräten. Ohne Konto werden sie nur auf diesem Gerät gespeichert.
+          </p>
+        </div>
+      </div>
+      <Footer>
+        <GoogleSignIn className="h-14 rounded-2xl bg-white text-base font-semibold text-[#10141d]" errorClass="text-red-300" />
+        <button type="button" onClick={onSkip} className="mt-1 h-11 w-full text-sm font-medium text-white/80">Ohne Anmeldung weiter</button>
+        <button type="button" onClick={() => setLegalPage('datenschutz')} className="h-11 text-xs text-white/60 underline underline-offset-2">Datenschutzerklärung</button>
+      </Footer>
+      <LegalContent page={legalPage} onClose={() => setLegalPage(null)} />
+    </>
+  );
+}
+
+function Footer({ children }) {
+  return (
+    <div className="flex-shrink-0 px-6 pt-2 text-center" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}>{children}</div>
   );
 }

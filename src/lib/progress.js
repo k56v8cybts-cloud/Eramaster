@@ -10,7 +10,7 @@ import { getById } from './geoUtils';
 
 export const DAYS_KEY = 'geozeit_days';
 export const DAILY_GOAL = 100;
-export const POINTS = { right: 10, retry: 5, read: 5 };
+export const POINTS = { right: 10, retry: 5, read: 5, era: 4, eon: 2 }; // era/eon: grobe Antwort statt der Periode
 const CHANGE_EVENT = 'geozeit-progress';
 
 // Rang = wie weit man auf der Reise von der Entstehung der Erde bis heute gekommen ist

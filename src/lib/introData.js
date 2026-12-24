@@ -65,13 +65,13 @@ export const agoText = (ma) => `vor ${amount(ma)} Jahren`;
 
 // hit/near: bis zu diesem Abstand ist es ein Treffer bzw. knapp
 export const QUESTIONS = [
-  { id: 'life', short: 'Erstes Leben', ma: 3500, hit: 30 * MINUTE, near: 4 * HOUR,
+  { id: 'life', ma: 3500, hit: 30 * MINUTE, near: 4 * HOUR,
     question: 'Um wie viel Uhr entstand das Leben?', answer: 'Das Leben entstand etwa um',
     fact: 'In den Urmeeren leben die ersten Lebewesen: winzige Einzeller ohne Zellkern. Ihre ältesten Spuren sind Stromatolithen, Kalkpolster aus Bakterien. Fast drei Milliarden Jahre bleibt das Leben danach mikroskopisch klein.' },
-  { id: 'dinos', short: 'Ende der Dinosaurier', ma: 66, hit: 10 * MINUTE, near: 2 * HOUR,
+  { id: 'dinos', ma: 66, hit: 10 * MINUTE, near: 2 * HOUR,
     question: 'Um wie viel Uhr starben die Dinosaurier aus?', answer: 'Die Dinosaurier starben aus um',
     fact: 'Ein etwa 10\u00a0km großer Asteroid schlägt in Mexiko ein. Staub verdunkelt den Himmel, die Nahrungsketten brechen zusammen. Von den Dinosauriern überleben nur die Vögel. Jetzt beginnt die Zeit der Säugetiere.' },
-  { id: 'oetzi', short: 'Ötzi', ma: 0.0053, hit: MINUTE, near: 30 * MINUTE, precision: 'ms',
+  { id: 'oetzi', ma: 0.0053, hit: MINUTE, near: 30 * MINUTE, precision: 'ms',
     question: 'Um wie viel Uhr lebte Ötzi, der Mann aus dem Eis?', answer: 'Ötzi lebte um',
     fact: 'Ein Mann stirbt hoch oben in den Ötztaler Alpen. Das Gletschereis bewahrt ihn, bis Wanderer ihn 1991 finden. Auf unserer Uhr lebte Ötzi nur eine Zehntelsekunde vor Mitternacht.' },
 ].map((q) => ({ ...q, at: secondsAt(q.ma) }));
@@ -81,6 +81,16 @@ export const rateGuess = (q, guess) => {
   const gap = Math.abs(guess - q.at);
   return gap <= q.hit ? 2 : gap <= q.near ? 1 : 0;
 };
+
+// Überschrift nach dem Einloggen, vom besten zum schwächsten Tipp
+export function guessLabel(q, guess) {
+  const gap = Math.abs(guess - q.at);
+  if (gap <= q.hit) return { title: 'Volltreffer!', good: true };
+  if (gap <= 2 * q.hit) return { title: 'Haarscharf!', good: true };
+  if (gap <= q.near / 2) return { title: 'Nicht schlecht!', good: true };
+  if (gap <= q.near) return { title: 'Knapp daneben!', good: false };
+  return { title: 'Naja …', good: false };
+}
 
 // Einschätzung nach allen Fragen und der passende Einstieg in die erste Stufe
 export function verdict(points) {
@@ -130,7 +140,7 @@ export const EVENTS = [
   { id: 'snowball', ma: 720, title: 'Schneeball Erde', text: 'Die Erde friert fast vollständig zu. Das Eis reicht vermutlich bis zum Äquator.' },
   { id: 'animals', ma: milestoneMa('erste_tiere'), title: 'Die ersten Tiere', text: 'Wahrscheinlich sind es schwammartige Wesen am Meeresboden.' },
   // Phanerozoikum
-  { id: 'cambrian', ma: 530, title: 'Kambrische Explosion', text: 'In kurzer Zeit erscheinen fast alle großen Tiergruppen.', ...picture('anomalocaris') },
+  { id: 'cambrian', ma: 530, title: 'Kambrische Explosion', text: 'In kurzer Zeit erscheinen fast alle großen Tiergruppen.', image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Anomalocaris_canadensis.jpg/500px-Anomalocaris_canadensis.jpg', imageCredit: 'Claire H. from New York City, USA · CC BY-SA 2.0 · Wikimedia Commons' },
   { id: 'land', ma: milestoneMa('tetrapoden'), title: 'Fische gehen an Land', text: 'Aus Fischen mit kräftigen Flossen werden die ersten Vierbeiner.', ...picture('tiktaalik') },
   { id: 'dying', ma: extinctionMa('b_permian_triassic'), extinction: true, title: 'Das große Sterben', text: 'Das größte Massenaussterben aller Zeiten: Bis zu 96 % der Meeresarten sterben aus, auch die letzten Trilobiten.', ...picture('trilobites') },
   { id: 'birds', ma: 150, title: 'Dinosaurier lernen fliegen', text: 'Der Urvogel Archaeopteryx hat schon Federn, aber noch Zähne im Schnabel.', ...picture('archaeopteryx') },

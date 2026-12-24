@@ -1,9 +1,11 @@
 // Die fünf großen Massenaussterben.
+//   period: Periode, in der es liegt. Vier davon enden damit, das Devon geht noch rund 13 Mio. Jahre weiter.
 //   type 'boundary': liegt genau auf der Grenze zweier Perioden (bei ma)
 //   type 'period':   liegt mitten in einer Periode (Kellwasser-Ereignis im Devon; id = Periode)
 export const BIG_FIVE_ITEMS = [
   {
     id: 'b_ordovician_silurian',
+    period: 'ordovician',
     type: 'boundary',
     number: 1,
     label: '1. Massenaussterben',
@@ -12,6 +14,7 @@ export const BIG_FIVE_ITEMS = [
   },
   {
     id: 'devonian',
+    period: 'devonian',
     type: 'period',
     number: 2,
     label: '2. Massenaussterben',
@@ -20,6 +23,7 @@ export const BIG_FIVE_ITEMS = [
   },
   {
     id: 'b_permian_triassic',
+    period: 'permian',
     type: 'boundary',
     number: 3,
     label: '3. Massenaussterben',
@@ -28,6 +32,7 @@ export const BIG_FIVE_ITEMS = [
   },
   {
     id: 'b_triassic_jurassic',
+    period: 'triassic',
     type: 'boundary',
     number: 4,
     label: '4. Massenaussterben',
@@ -36,6 +41,7 @@ export const BIG_FIVE_ITEMS = [
   },
   {
     id: 'b_cretaceous_paleogene',
+    period: 'cretaceous',
     type: 'boundary',
     number: 5,
     label: '5. Massenaussterben',

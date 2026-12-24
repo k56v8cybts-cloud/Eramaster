@@ -2,7 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 // Rückmeldung am unteren Rand. Richtig: verschwindet von selbst. Falsch: nur ein kurzer Satz und
-// „Weiter"; wer mehr wissen will, tippt auf die Felder des Spielfelds.
+// „Weiter"; grob richtig: zusätzlich die genaue Lösung. Wer mehr wissen will, tippt auf die Felder des Spielfelds.
 export default function FeedbackBar({ feedback, onContinue }) {
   return (
     <AnimatePresence>
@@ -27,7 +27,11 @@ export default function FeedbackBar({ feedback, onContinue }) {
               </div>
             ) : (
               <>
-                <p className="text-center font-display text-xl font-bold text-foreground">{feedback.near ? 'Knapp daneben' : 'Leider falsch'}</p>
+                <p className="text-center font-display text-xl font-bold text-foreground">
+                  {feedback.coarse ? feedback.title : feedback.near ? 'Knapp daneben' : 'Leider falsch'}
+                  {feedback.points > 0 && <span className="ml-2 tabular-nums text-accent">+{feedback.points}</span>}
+                </p>
+                {feedback.coarse && <p className="mt-0.5 text-center text-base text-foreground">{feedback.subtitle}</p>}
                 <button onClick={onContinue} autoFocus className="mt-3 h-12 w-full rounded-2xl bg-foreground text-base font-semibold text-background">Weiter</button>
               </>
             )}

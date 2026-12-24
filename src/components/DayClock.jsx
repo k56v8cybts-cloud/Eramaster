@@ -4,7 +4,7 @@ import { clockText, DAY, HOUR, MINUTE, secondsAt } from '@/lib/introData';
 
 // Zifferblatt wie bei einer echten Uhr: 12 Stunden je Umdrehung. An einem Erdgeschichte-Tag läuft
 // der Stundenzeiger also zweimal herum, der Minutenzeiger 24-mal. Der Ring außen zeigt die Äonen
-// der laufenden Runde (0 bis 12 Uhr oder 12 bis 24 Uhr).
+// der laufenden Runde: AM (0 bis 12 Uhr) oder PM (12 bis 24 Uhr).
 //   time       Zeigerstellung in Sekunden seit Mitternacht
 //   onTurn     macht die Zeiger drehbar (Stundenzeiger grob, Minutenzeiger fein); onRelease beim Loslassen
 //   guess      Schätzung: gestrichelter Zeiger und Bogen bis zur Lösung
@@ -128,8 +128,8 @@ export default function DayClock({ time, onTurn, onRelease, guess = null, marker
             fontSize={main ? 26 : 17} fontWeight={main ? 700 : 600} className="select-none">{h}</text>
         );
       })}
-      <text y="52" textAnchor="middle" dominantBaseline="central" fill="#fff" fillOpacity="0.45" fontSize="11" fontWeight="600" className="select-none">
-        {round === 0 ? '0 bis 12 Uhr' : '12 bis 24 Uhr'}
+      <text y="50" textAnchor="middle" dominantBaseline="central" fill="#fff" fillOpacity="0.6" fontSize="16" fontWeight="700" letterSpacing="1" className="select-none">
+        {round === 0 ? 'AM' : 'PM'}
       </text>
 
       {guess !== null && (

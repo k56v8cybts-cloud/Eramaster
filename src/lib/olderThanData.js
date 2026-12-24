@@ -3,8 +3,19 @@
 
 import GEO_DATA from './geoData.js';
 import { CREATURES } from './creaturesData.js';
-import { MILESTONES } from './milestonesData.js';
+import { MILESTONES, CATEGORY_COLORS } from './milestonesData.js';
 import { BIG_FIVE_ITEMS } from './bigFiveData.js';
+import { DISCOVER_ITEMS } from './timelineItems.js';
+import { PERIOD_MAPS, MAP_CREDIT } from './paleoData.js';
+import { OLDER_IMAGES } from './olderThanImages.js';
+import { IMPACTS } from './impactData.js';
+
+// Bild eines Eintrags: eigenes Bild, sonst die Weltkarte aus dieser Zeit
+const mapOf = (id) => PERIOD_MAPS[id] && {
+  image: PERIOD_MAPS[id].image,
+  imageCredit: `${MAP_CREDIT.replace(/^Karte: /, '')} (Weltkarte vor ${PERIOD_MAPS[id].ma} Mio. Jahren)`,
+};
+const ERA_MAP = { phanerozoic: 'permian', paleozoic: 'silurian', mesozoic: 'jurassic', cenozoic: 'neogene', neoproterozoic: 'cryogenian' };
 
 function buildItems() {
   const items = [];
@@ -18,7 +29,7 @@ function buildItems() {
       end_ma: entry.end_ma,
       type: entry.level === 'eon' ? 'Äon' : entry.level === 'era' ? 'Ära' : 'Periode',
       color: entry.color,
-      image: null,
+      ...(OLDER_IMAGES[`geo_${entry.id}`] || mapOf(entry.id) || mapOf(ERA_MAP[entry.id])),
     });
   });
 
@@ -32,6 +43,7 @@ function buildItems() {
       type: 'Lebewesen',
       color: '#15803d',
       image: c.image,
+      imageCredit: c.imageCredit,
     });
   });
 
@@ -43,8 +55,8 @@ function buildItems() {
       start_ma: m.ma ?? m.ma_from,
       end_ma: m.ma ?? m.ma_to,
       type: 'Ereignis',
-      color: '#7c3aed',
-      image: null,
+      color: CATEGORY_COLORS[m.category],
+      ...OLDER_IMAGES[`milestone_${m.id}`],
     });
   });
 
@@ -57,7 +69,7 @@ function buildItems() {
       end_ma: e.ma,
       type: 'Massenaussterben',
       color: '#7f1d1d',
-      image: null,
+      ...OLDER_IMAGES[`bigfive_${e.id}`],
     });
   });
 
@@ -65,6 +77,15 @@ function buildItems() {
 }
 
 export const ALL_ITEMS = buildItems();
+
+// Infokarte zu einer Kachel: Lernkarte aus „Entdecken", dazu Bild und Einfluss
+const DISCOVER_PREFIX = { geo: 'unit', creature: 'creature', milestone: 'milestone', bigfive: 'bigfive' };
+export function infoItem(item) {
+  const [, kind, id] = item.id.match(/^([a-z]+)_(.+)$/);
+  const learn = DISCOVER_ITEMS.find((d) => d.id === `${DISCOVER_PREFIX[kind]}:${id}`);
+  const hasMap = kind === 'geo' && PERIOD_MAPS[id]; // die Lernkarte zeigt die Karte schon
+  return { ...learn, image: hasMap ? undefined : item.image, imageCredit: item.imageCredit, impact: IMPACTS[item.id] };
+}
 
 // Temporal distance window between the two shown items (in Ma):
 // not too close (ambiguous) and not more than 2000 Ma apart.

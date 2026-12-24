@@ -3,10 +3,11 @@ import { contrastColor, LEVEL_LABEL } from '@/lib/geoUtils';
 
 // Eine Zeile der Zeitskala: Farbleiste (Äon | Ära) – Feld der Einheit – Altersangabe an der Unterkante.
 // Kompakt wächst das Feld mit seinem Inhalt (children); im Maßstab (px je Ma) ist die Höhe genau die Dauer.
+// plain: ohne Farbleiste.
 export const THIN_PX = 26; // flachere Felder: kleine Schrift, Tippfläche reicht etwas ins nächste Feld
 export const THIN_TAP = "relative z-[1] after:absolute after:inset-x-0 after:top-0 after:h-9 after:content-['']";
 
-const UnitRow = React.forwardRef(function UnitRow({ row, first, color, onClick, minHeight = 64, px = 0, dimmed, trailing, children }, ref) {
+const UnitRow = React.forwardRef(function UnitRow({ row, first, color, onClick, minHeight = 64, px = 0, dimmed, trailing, plain, children }, ref) {
   const { unit, eon, era } = row;
   const bg = color || unit.color;
   const height = (unit.start_ma - unit.end_ma) * px;
@@ -14,8 +15,7 @@ const UnitRow = React.forwardRef(function UnitRow({ row, first, color, onClick, 
   const Name = onClick ? 'button' : 'span'; // nur antippbar, wenn das Feld auch etwas tut
   return (
     <div ref={ref} data-tile={unit.id} data-span={`${unit.start_ma} ${unit.end_ma}`} className="flex">
-      <div className="w-1.5 flex-shrink-0" style={{ backgroundColor: eon.color }} />
-      <div className="w-1.5 flex-shrink-0" style={{ backgroundColor: (era || eon).color }} />
+      {!plain && [eon, era || eon].map((u, i) => <div key={i} className="w-1.5 flex-shrink-0" style={{ backgroundColor: u.color }} />)}
       <div
         onClick={onClick}
         className={`flex min-w-0 flex-1 flex-col justify-center border-b border-black/10 px-4 ${px ? '' : 'py-3'} ${thin ? THIN_TAP : ''} transition-[background-color,opacity] duration-200 ${onClick ? 'cursor-pointer' : ''} ${dimmed ? 'opacity-40' : ''}`}

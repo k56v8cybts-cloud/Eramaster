@@ -12,7 +12,7 @@ import { BIG_FIVE_ITEMS } from './bigFiveData';
 import { LEAF_ROWS, LEVEL_LABEL, getById, shuffle } from './geoUtils';
 import { ago } from './format';
 import { milestoneUnitId } from './timelineItems';
-import { milestoneAnswers } from './games';
+import { creatureAnswers, milestoneAnswers } from './games';
 
 export const TRAINING_TOPICS = [
   { id: 'eons', label: 'Äonen' },
@@ -80,9 +80,9 @@ function creatureCards() {
   return CREATURES.map((c) => ({
     id: `creature:${c.id}`,
     topic: 'creatures',
-    question: `In welcher Periode lebte ${c.name}?`,
+    question: `Welche Periode gehört zu ${c.name}?`,
     correct: c.periodName,
-    distractors: periodNames.filter((n) => n !== c.periodName),
+    distractors: periodNames.filter((n) => !creatureAnswers(c).some((id) => getById(id).name === n)),
     explain: c.fact,
     image: c.image,
     imageCredit: c.imageCredit,
