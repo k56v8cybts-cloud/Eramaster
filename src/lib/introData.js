@@ -7,6 +7,7 @@ import { BIG_FIVE_ITEMS } from './bigFiveData';
 import { MILESTONES, getMa } from './milestonesData';
 import { CREATURES } from './creaturesData';
 import { readJson, writeJson } from './storage';
+import { bild } from './bilder.js';
 
 const EARTH_MA = Math.max(...getByLevel('eon').map((e) => e.start_ma));
 export const MINUTE = 60;
@@ -140,7 +141,7 @@ export const EVENTS = [
   { id: 'snowball', ma: 720, title: 'Schneeball Erde', text: 'Die Erde friert fast vollständig zu. Das Eis reicht vermutlich bis zum Äquator.' },
   { id: 'animals', ma: milestoneMa('erste_tiere'), title: 'Die ersten Tiere', text: 'Wahrscheinlich sind es schwammartige Wesen am Meeresboden.' },
   // Phanerozoikum
-  { id: 'cambrian', ma: 530, title: 'Kambrische Explosion', text: 'In kurzer Zeit erscheinen fast alle großen Tiergruppen.', image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Anomalocaris_canadensis.jpg/500px-Anomalocaris_canadensis.jpg', imageCredit: 'Claire H. from New York City, USA · CC BY-SA 2.0 · Wikimedia Commons' },
+  { id: 'cambrian', ma: 530, title: 'Kambrische Explosion', text: 'In kurzer Zeit erscheinen fast alle großen Tiergruppen.', image: bild('anomalocaris-canadensis.jpg'), imageCredit: 'Claire H. from New York City, USA · CC BY-SA 2.0 · Wikimedia Commons', imageSource: 'https://commons.wikimedia.org/wiki/File:Anomalocaris_canadensis.jpg' },
   { id: 'land', ma: milestoneMa('tetrapoden'), title: 'Fische gehen an Land', text: 'Aus Fischen mit kräftigen Flossen werden die ersten Vierbeiner.', ...picture('tiktaalik') },
   { id: 'dying', ma: extinctionMa('b_permian_triassic'), extinction: true, title: 'Das große Sterben', text: 'Das größte Massenaussterben aller Zeiten: Bis zu 96 % der Meeresarten sterben aus, auch die letzten Trilobiten.', ...picture('trilobites') },
   { id: 'birds', ma: 150, title: 'Dinosaurier lernen fliegen', text: 'Der Urvogel Archaeopteryx hat schon Federn, aber noch Zähne im Schnabel.', ...picture('archaeopteryx') },

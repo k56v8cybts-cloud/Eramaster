@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CREATURES } from '@/lib/creaturesData';
+import { IMAGE_CREDITS, MAP_CREDITS } from '@/lib/bildnachweise';
 
 // =====================================================================
 //  IMPRESSUMS-DATEN: Nur diese Werte müssen angepasst werden.
@@ -20,6 +20,10 @@ export const IMPRINT = {
 
 // Stand der Rechtstexte (bei Änderungen aktualisieren)
 const STAND = 'Dezember 2026';
+
+function ExternalLink({ href, children }) {
+  return <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">{children}</a>;
+}
 
 function Section({ title, children }) {
   return (
@@ -91,16 +95,31 @@ function Impressum() {
       </Section>
 
       <Section title="Bildnachweise">
-        <p>Die Bilder stammen von Wikimedia Commons und stehen unter den genannten freien Lizenzen:</p>
-        <ul className="list-disc pl-4 space-y-1">
-          {CREATURES.filter((c) => c.imageCredit).map((c) => (
-            <li key={c.id}>
-              <a href={c.imageSource} target="_blank" rel="noreferrer" className="underline underline-offset-2">{c.name}</a>
-              : {c.imageCredit.replace(' · Wikimedia Commons', '')}
-            </li>
+        <p>
+          Die Bilder stammen von Wikimedia Commons und stehen unter den genannten
+          freien Lizenzen. Sie wurden verkleinert und sind in der App teils nur als
+          Ausschnitt zu sehen. Die verkleinerten Bilder dürfen unter derselben Lizenz
+          weiterverwendet werden wie das jeweilige Original.
+        </p>
+        <details>
+          <summary className="cursor-pointer py-2 font-medium text-primary">Alle {IMAGE_CREDITS.length} Bilder anzeigen</summary>
+          <ul className="space-y-2 break-words">
+            {IMAGE_CREDITS.map((c) => (
+              <li key={c.image}>
+                <span className="font-medium text-foreground">{c.name}:</span>{' '}
+                <ExternalLink href={c.source}>{c.title}</ExternalLink>, {c.author},{' '}
+                {c.licenseUrl ? <ExternalLink href={c.licenseUrl}>{c.license}</ExternalLink> : c.license}
+              </li>
+            ))}
+          </ul>
+        </details>
+        <p>
+          Kontinentkarten: Scotese, Vérard, Burgener, Elling &amp; Kocsis, PALEOMAP,{' '}
+          <ExternalLink href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</ExternalLink>, verkleinert. Originale (Mio. Jahre):{' '}
+          {MAP_CREDITS.map((m, i) => (
+            <React.Fragment key={m.ma}>{i > 0 && ', '}<ExternalLink href={m.source}>{m.ma}</ExternalLink></React.Fragment>
           ))}
-          <li>Kontinentkarten: Scotese, Vérard, Burgener, Elling &amp; Kocsis, PALEOMAP · CC BY 4.0</li>
-        </ul>
+        </p>
         <p>Temperaturkurve: eigene schematische Darstellung, Näherungswerte nach Scotese et al. (2021).</p>
       </Section>
 
@@ -166,6 +185,14 @@ function Datenschutz() {
           durch die Anmeldung erteilst und jederzeit durch Abmelden widerrufen kannst.
           Dabei können Daten an Google LLC in den USA übermittelt werden.
         </p>
+        <p>
+          Damit das Anmeldefenster ohne Verzögerung öffnet, lädt die Website vor
+          allem auf Mobilgeräten schon beim Öffnen technische Dateien von Google
+          (apis.google.com und firebaseapp.com). Dabei erhält Google deine
+          IP-Adresse, auch wenn du dich nicht anmeldest. Rechtsgrundlage ist das
+          berechtigte Interesse an einer funktionierenden Anmeldung (Art. 6 Abs. 1
+          lit. f DSGVO).
+        </p>
       </Section>
 
       <Section title="5. Cloud-Speicherung des Fortschritts (Firestore)">
@@ -178,14 +205,13 @@ function Datenschutz() {
         </p>
       </Section>
 
-      <Section title="6. Bilder und Karten (Wikimedia Commons)">
+      <Section title="6. Bilder, Karten und Schriften">
         <p>
-          Bilder von Lebewesen und die Kontinentkarten werden direkt von den
-          Servern der Wikimedia Foundation Inc. (1 Montgomery Street, Suite 1600,
-          San Francisco, CA 94104, USA) geladen. Dabei erhält Wikimedia technisch
-          bedingt deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse
-          an einer anschaulichen Darstellung der Lerninhalte (Art. 6 Abs. 1 lit. f
-          DSGVO). Dabei können Daten in die USA übermittelt werden.
+          Bilder, Kontinentkarten und Schriften werden zusammen mit der Website
+          ausgeliefert (siehe Punkt 3). Sie werden nicht von Wikimedia oder Google
+          geladen. Die Links in den Bildnachweisen führen zu Wikimedia Commons und
+          Creative Commons. Erst wenn du sie anklickst, erhalten diese Anbieter deine
+          IP-Adresse.
         </p>
       </Section>
 

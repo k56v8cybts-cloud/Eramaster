@@ -3,12 +3,11 @@
 // Strategie:
 //  - Seitenaufrufe: zuerst das Netz (immer die neueste Version), offline die gespeicherte App.
 //  - /assets/* (Dateinamen mit Hash, ändern sich nie): aus dem Speicher, sonst Netz.
-//  - Bilder/Karten von Wikimedia und die Schriften von Google: beim ersten Laden merken.
+//  - Bilder und Karten (/bilder/*): beim ersten Ansehen merken. Schriften (/fonts/*): gleich mitspeichern.
 //  - Alles andere (Anmeldung, Cloud-Speicher von Firebase) bleibt unangetastet.
 
-const CACHE = 'eramaster-v1';
-const SHELL = ['/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/favicon-48.png'];
-const RUNTIME_HOSTS = ['upload.wikimedia.org', 'thumb.wikimedia.org', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CACHE = 'eramaster-v2';
+const SHELL = ['/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/favicon-48.png', '/fonts/inter.woff2', '/fonts/space-grotesk.woff2'];
 
 // Der Server kann Dateien mit "Vary: Origin" markieren. Ohne ignoreVary würde eine gespeicherte
 // Datei dann nicht wiedererkannt und die App bliebe offline weiß.
@@ -82,8 +81,7 @@ async function cacheFirst(request) {
   const hit = await cache.match(request, MATCH);
   if (hit) return hit;
   const res = await fetch(request);
-  // "opaque" = fremde Herkunft ohne Einblick (Bilder/Schriften) – darf trotzdem gespeichert werden
-  if (res.ok || res.type === 'opaque') cache.put(request, res.clone()).catch(() => {});
+  if (res.ok) cache.put(request, res.clone()).catch(() => {});
   return res;
 }
 
@@ -108,16 +106,11 @@ self.addEventListener('fetch', (event) => {
     const isFile = /\.[a-z0-9]+$/i.test(url.pathname); // z. B. ein direkt geöffnetes Bild
     if (request.mode === 'navigate' && !isFile) {
       event.respondWith(handleNavigation(event));
-    } else if (url.pathname.startsWith('/assets/')) {
+    } else if (/^\/(assets|bilder|fonts)\//.test(url.pathname)) {
       event.respondWith(cacheFirst(request));
     } else if (url.pathname !== '/sw.js') {
       event.respondWith(staleWhileRevalidate(request));
     }
-    return;
-  }
-
-  if (RUNTIME_HOSTS.includes(url.hostname)) {
-    event.respondWith(cacheFirst(request));
   }
   // alle anderen fremden Adressen (Firebase, Google-Anmeldung) gehen normal ins Netz
 });
