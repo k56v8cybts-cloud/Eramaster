@@ -1,0 +1,8 @@
+{
+  "appId": "de.apomorphstudios.eramaster",
+  "appName": "Eramaster",
+  "webDir": "dist-app",
+  "ios": {
+    "contentInset": "never"
+  }
+}

@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { IMAGE_CREDITS, MAP_CREDITS } from '@/lib/bildnachweise';
 
 // =====================================================================
@@ -279,18 +278,18 @@ export default function LegalContent({ page, onClose }) {
           className="fixed inset-0 z-50 bg-background flex flex-col"
           style={{ height: '100dvh' }}
         >
-          {/* Header */}
-          <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border">
-            <div className="flex items-center gap-3 px-3 py-2.5 max-w-md mx-auto">
-              <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <h1 className="text-sm font-semibold text-foreground">{TITLES[page]}</h1>
+          {/* Kopfzeile: nicht "sticky", Safari verschiebt sie sonst nach unten */}
+          <div className="pt-safe shrink-0 border-b border-border">
+            <div className="mx-auto flex h-14 max-w-md items-center gap-2 px-2">
+              <button type="button" onClick={onClose} aria-label="Zurück" className="flex h-10 w-10 items-center justify-center rounded-full text-foreground">
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h1 className="text-base font-semibold text-foreground">{TITLES[page]}</h1>
             </div>
           </div>
 
           {/* Inhalt */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="max-w-md mx-auto px-5 py-6 pb-24">
               {page === 'impressum' ? <Impressum /> : <Datenschutz />}
             </div>

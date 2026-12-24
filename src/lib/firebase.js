@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { IS_APP } from './plattform.js';
 
 // Öffentliche Browser-Konfiguration (kein Geheimnis).
 const firebaseConfig = {
@@ -14,6 +15,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
+// In der iPhone-App ohne das Anmeldefenster des Browsers starten, sonst wartet Firebase dort vergeblich darauf
+export const auth = IS_APP ? initializeAuth(app, { persistence: indexedDBLocalPersistence }) : getAuth(app);
 export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();

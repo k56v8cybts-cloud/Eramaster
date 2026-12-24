@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { getProgress } from '@/lib/progress';
 import { agoText, clockText, eonAt, eventAt, EVENTS, gapText, guessLabel, HOUR, markIntroSeen, MINUTE, QUESTIONS, rateGuess, secondsAt, verdict, yearsText } from '@/lib/introData';
 import GoogleSignIn from '@/components/GoogleSignIn';
+import { LOGIN_AVAILABLE } from '@/lib/plattform';
 import LegalContent from '@/components/LegalContent';
 import DayClock from '@/components/DayClock';
 import StageCore from '@/components/StageCore';
@@ -16,7 +17,7 @@ import StageCore from '@/components/StageCore';
 // Einführung als kleiner Eignungstest: Die Erdgeschichte dauert einen Tag. Dreimal schätzt man
 // eine Uhrzeit, danach ist der Zeiger frei drehbar und zeigt die wichtigsten Ereignisse.
 // Schritte: Start → je Frage schätzen und auflösen → Erkunden → Ergebnis mit Empfehlung → Anmelden
-// (entfällt, wenn man schon angemeldet ist).
+// (entfällt, wenn man schon angemeldet ist oder es keine Anmeldung gibt).
 
 const NIGHT = '#10141d';
 const EXTINCTION = '#2b0f16';
@@ -68,7 +69,7 @@ export default function Intro() {
 
   const leave = (to) => { markIntroSeen(); navigate(to, { replace: true }); };
   const toSignIn = (to) => {
-    if (isAuthenticated) { leave(to); return; }
+    if (isAuthenticated || !LOGIN_AVAILABLE) { leave(to); return; }
     setTarget(to);
     setStep(STEPS.indexOf('signin'));
   };
@@ -94,7 +95,7 @@ export default function Intro() {
       : exploring ? { label: 'Zum Ergebnis', onClick: next }
         : { label: 'Weiter', onClick: next };
 
-  const steps = isAuthenticated && stepId !== 'signin' ? STEPS.slice(0, -1) : STEPS;
+  const steps = (isAuthenticated || !LOGIN_AVAILABLE) && stepId !== 'signin' ? STEPS.slice(0, -1) : STEPS;
   const last = stepId === 'result' || stepId === 'signin';
 
   return (

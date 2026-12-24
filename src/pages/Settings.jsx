@@ -6,6 +6,7 @@ import GoogleSignIn from '@/components/GoogleSignIn';
 import LegalContent from '@/components/LegalContent';
 import InstallCard from '@/components/InstallCard';
 import SubPage from '@/components/layout/SubPage';
+import { IS_APP, LOGIN_AVAILABLE } from '@/lib/plattform';
 import { getTheme, setTheme } from '@/lib/theme';
 
 const themeOptions = [
@@ -81,10 +82,14 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">Fortschritt nur auf diesem Gerät</p>
               </div>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Melde dich mit Google an, um deinen Fortschritt zu sichern und auf allen Geräten zu nutzen.
-            </p>
-            <GoogleSignIn className="h-11 rounded-md border border-input bg-background text-sm font-medium text-foreground" errorClass="text-destructive" />
+            {LOGIN_AVAILABLE && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Melde dich mit Google an, um deinen Fortschritt zu sichern und auf allen Geräten zu nutzen.
+                </p>
+                <GoogleSignIn className="h-11 rounded-md border border-input bg-background text-sm font-medium text-foreground" errorClass="text-destructive" />
+              </>
+            )}
           </>
         )}
       </div>
@@ -127,7 +132,7 @@ export default function Settings() {
       </div>
 
       {/* App installieren / offline */}
-      <InstallCard />
+      {!IS_APP && <InstallCard />}
 
       {/* Rechtliches */}
       <div className="rounded-3xl bg-card p-2">
